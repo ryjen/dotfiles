@@ -29,6 +29,12 @@ _: {
   # Other profiles leave the application disabled by default.
   # dotfiles.codexDesktop.enable = false;
 
+  # Headless Codex uses the existing npm CLI; remote control and autostart
+  # are explicit options. Dubnium selects remote control but not autostart.
+  # dotfiles.codexAppServer.enable = false;
+  # dotfiles.codexAppServer.remoteControl = false;
+  # dotfiles.codexAppServer.autoStart = false;
+
   # dotfiles.uv.enable = false;
   # dotfiles.uv.toolsFile = ".config/uv/tools.toml";
 
