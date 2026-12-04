@@ -25,6 +25,11 @@
     };
     # Install the official Linux preview (ChatGPT with Codex), without autostart.
     codexDesktop.enable = lib.mkDefault true;
+    # Make headless remote control available for explicit operator startup.
+    codexAppServer = {
+      enable = lib.mkDefault true;
+      remoteControl = lib.mkDefault true;
+    };
     openwork = {
       enable = lib.mkDefault true;
       sandbox.allowSshAgent = lib.mkDefault true;

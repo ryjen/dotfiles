@@ -276,3 +276,61 @@ To qualify after a package update:
 The first build downloads a large upstream binary and requires disk/cache
 headroom. Neither a successful evaluation nor CI alone proves that desktop
 authentication, Wayland, and Codex workflows function on the physical host.
+
+## Headless Codex app-server
+
+The Linux-only Home Manager module uses the existing npm-owned Codex CLI, not
+the desktop application's bundled runtime. It does not install or update Codex,
+bootstrap a second daemon package, require a GUI, or expose a TCP listener.
+
+```nix
+dotfiles.codexAppServer = {
+  enable = true;
+  remoteControl = true;
+  autoStart = false;
+};
+```
+
+The shared module is disabled by default. The Dubnium profile selects the
+service and remote-control startup mode, but does not start it automatically.
+The remoteControl option requests remote control at startup; managed upstream
+requirements still apply. Other profiles can leave it false for local use.
+
+Before starting, check the installed CLI supports the app-server Unix transport
+and remote-control mode. Reconcile any missing npm installation through the
+existing explicit configctl npm-globals flow; do not install a second Codex.
+Stop any existing managed daemon and quit desktop clients using the same
+canonical control socket before the first start. Do not run the upstream
+daemon lifecycle and systemd service concurrently.
+
+```sh
+codex --version
+codex app-server --help
+systemctl --user start codex-app-server.service
+systemctl --user status codex-app-server.service
+journalctl --user -u codex-app-server.service -n 50
+```
+
+The service uses the canonical Unix socket under the active Codex home. The
+npm executable must already exist; a missing executable skips startup.
+Authentication and remote enrollment remain explicit user operations.
+Use existing Codex account sign-in and verify remote device discovery/pairing
+from the mobile client; do not assume a successful systemd start proves either.
+Do not run `codex remote-control start` or `daemon bootstrap` to pair this
+service, since those can launch a separately managed daemon.
+
+Set `autoStart = true` only after live qualification to start with the user
+manager. Persistence after logout or at boot without login depends on the
+host's user-manager/linger policy; the module does not modify it. Stop or
+restart can interrupt active turns. The per-service task limit is 512
+(processes and threads); revisit it if legitimate builds exhaust it.
+
+This is a personal developer service running with the normal user privileges,
+not a sandbox, runner, or authorization boundary. Review existing Codex
+configuration, account access, tool permissions and inherited user-manager
+environment before enabling remote control. It does not grant access through
+any other execution boundary or change host security policy.
+
+Rollback: stop the unit with `systemctl --user stop codex-app-server.service`,
+disable the module or remote-control option as appropriate, and apply the
+reviewed configuration. Preserve existing Codex auth, sessions and state.
