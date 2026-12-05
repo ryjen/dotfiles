@@ -61,7 +61,8 @@ assert manual.Install.WantedBy == [ ];
 assert remote.Install.WantedBy == [ "default.target" ];
 assert manual.Unit.ConditionPathIsExecutable == "${fakeCodex}/bin/codex";
 assert manual.Service.Restart == "on-failure";
-assert builtins.any (a: !a.assertion && a.message == "dotfiles.codexAppServer requires Home Manager user systemd support") unsupported.assertions;
+# Home Manager rejects invalid configuration before exposing its config.
+assert !(builtins.tryEval unsupported.home.username).success;
 assert dubnium.dotfiles.codexAppServer.enable;
 assert dubnium.dotfiles.codexAppServer.remoteControl;
 assert !dubnium.dotfiles.codexAppServer.autoStart;
