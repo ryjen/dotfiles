@@ -9,6 +9,9 @@ let
   npmBin = "${config.dotfiles.npm.prefix}/bin";
   codexExecutable = "${npmBin}/codex";
   launcher = pkgs.writeShellScript "codex-app-server" ''
+    # Upstream resolves persisted enrollment unless startup mode is explicit.
+    # Match the daemon's disabled-start marker when remote control is off.
+    export CODEX_INTERNAL_APP_SERVER_REMOTE_CONTROL_DISABLED=${if cfg.remoteControl then "0" else "1"}
     exec ${lib.escapeShellArg codexExecutable} app-server --listen unix:// ${lib.optionalString cfg.remoteControl "--remote-control"}
   '';
 in
@@ -24,6 +27,10 @@ in
       {
         assertion = pkgs.stdenv.hostPlatform.isLinux;
         message = "dotfiles.codexAppServer requires Linux";
+      }
+      {
+        assertion = config.dotfiles.host.userSystemd.enable;
+        message = "dotfiles.codexAppServer requires Home Manager user systemd support";
       }
       {
         assertion = config.dotfiles.npm.enable;

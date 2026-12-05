@@ -294,10 +294,14 @@ dotfiles.codexAppServer = {
 The shared module is disabled by default. The Dubnium profile selects the
 service and remote-control startup mode, but does not start it automatically.
 The remoteControl option requests remote control at startup; managed upstream
-requirements still apply. Other profiles can leave it false for local use.
+requirements still apply. When false, the module explicitly requests disabled startup rather than
+restoring persisted remote enrollment. This uses the upstream daemon's internal
+startup marker, not an authorization boundary: local clients can still request
+remote-control changes through the app-server protocol.
 
 Before starting, check the installed CLI supports the app-server Unix transport
-and remote-control mode. Reconcile any missing npm installation through the
+and remote-control startup mode. The remote-control flag is hidden in upstream
+CLI help; its presence in help is not a compatibility test. Reconcile any missing npm installation through the
 existing explicit configctl npm-globals flow; do not install a second Codex.
 Stop any existing managed daemon and quit desktop clients using the same
 canonical control socket before the first start. Do not run the upstream
@@ -313,6 +317,8 @@ journalctl --user -u codex-app-server.service -n 50
 
 The service uses the canonical Unix socket under the active Codex home. The
 npm executable must already exist; a missing executable skips startup.
+The startup override is version-sensitive; verify disabled startup with a
+previously enrolled account before treating the local-only mode as qualified.
 Authentication and remote enrollment remain explicit user operations.
 Use existing Codex account sign-in and verify remote device discovery/pairing
 from the mobile client; do not assume a successful systemd start proves either.
