@@ -61,13 +61,15 @@ assert manual.Install.WantedBy == [ ];
 assert remote.Install.WantedBy == [ "default.target" ];
 assert manual.Unit.ConditionPathIsExecutable == "${fakeCodex}/bin/codex";
 assert manual.Service.Restart == "on-failure";
+assert builtins.length manual.Service.ExecStart == 1;
+assert builtins.length remote.Service.ExecStart == 1;
 # Home Manager rejects invalid configuration before exposing its config.
 assert !(builtins.tryEval unsupported.home.username).success;
 assert dubnium.dotfiles.codexAppServer.enable;
 assert dubnium.dotfiles.codexAppServer.remoteControl;
 assert !dubnium.dotfiles.codexAppServer.autoStart;
 pkgs.runCommand "check-codex-app-server" { } ''
-  test "$(${manual.Service.ExecStart})" = "$(printf '%s\n' 1 app-server --listen unix://)"
-  test "$(${remote.Service.ExecStart})" = "$(printf '%s\n' 0 app-server --listen unix:// --remote-control)"
+  test "$(${builtins.head manual.Service.ExecStart})" = "$(printf '%s\n' 1 app-server --listen unix://)"
+  test "$(${builtins.head remote.Service.ExecStart})" = "$(printf '%s\n' 0 app-server --listen unix:// --remote-control)"
   touch "$out"
 ''
