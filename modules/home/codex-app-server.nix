@@ -41,7 +41,7 @@ in
     systemd.user.services.codex-app-server = {
       Unit = {
         Description = "Headless Codex app-server";
-        ConditionPathIsExecutable = codexExecutable;
+        ConditionFileIsExecutable = codexExecutable;
         # Bound crash-loop retries, including unsupported CLI versions.
         StartLimitIntervalSec = "60s";
         StartLimitBurst = 3;
