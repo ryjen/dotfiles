@@ -294,18 +294,38 @@ dotfiles.codexAppServer = {
 The shared module is disabled by default. The Dubnium profile selects the
 service and remote-control startup mode, but does not start it automatically.
 The remoteControl option requests remote control at startup; managed upstream
-requirements still apply. When false, the module explicitly requests disabled startup rather than
-restoring persisted remote enrollment. This uses the upstream daemon's internal
+requirements still apply. When false, the module explicitly requests disabled
+startup rather than restoring persisted remote enrollment. This uses the upstream daemon's internal
 startup marker, not an authorization boundary: local clients can still request
 remote-control changes through the app-server protocol.
 
 Before starting, check the installed CLI supports the app-server Unix transport
 and remote-control startup mode. The remote-control flag is hidden in upstream
-CLI help; its presence in help is not a compatibility test. Reconcile any missing npm installation through the
-existing explicit configctl npm-globals flow; do not install a second Codex.
-Stop any existing managed daemon and quit desktop clients using the same
-canonical control socket before the first start. Do not run the upstream
-daemon lifecycle and systemd service concurrently.
+CLI help; its presence in help is not a compatibility test. Reconcile any
+missing npm installation through the existing explicit configctl npm-globals
+flow; do not install a second Codex.
+
+Choose exactly one lifecycle owner per Codex home. An already-running upstream
+managed daemon can provide remote access without this service. Do not start
+the systemd service while the upstream daemon owns the canonical socket.
+For an intentional handoff, first finish active turns and quit desktop clients
+that may restart or use the daemon. Inspect the existing listener and upstream
+daemon state before stopping it:
+
+```sh
+systemctl --user stop codex-app-server.service
+ss -xlpn | grep -F app-server-control.sock
+codex app-server daemon version
+```
+
+Only after confirming the owner and that stopping it is safe, use
+`codex app-server daemon stop` for the upstream managed daemon. Recheck the
+listener before starting the systemd service. Do not unlink the socket, kill
+unrelated Codex processes, or automate takeover. The upstream daemon and
+systemd service must not run concurrently for the same Codex home.
+
+If a collision caused the systemd start limit to be hit, resolve ownership
+first, then run `systemctl --user reset-failed codex-app-server.service`.
 
 ```sh
 codex --version
@@ -316,7 +336,8 @@ journalctl --user -u codex-app-server.service -n 50
 ```
 
 The service uses the canonical Unix socket under the active Codex home. The
-npm executable must already exist; a missing executable skips startup.
+npm executable must already exist; the systemd `ConditionFileIsExecutable`
+check skips startup if it is missing or not executable.
 The startup override is version-sensitive; verify disabled startup with a
 previously enrolled account before treating the local-only mode as qualified.
 Authentication and remote enrollment remain explicit user operations.
@@ -339,4 +360,7 @@ any other execution boundary or change host security policy.
 
 Rollback: stop the unit with `systemctl --user stop codex-app-server.service`,
 disable the module or remote-control option as appropriate, and apply the
-reviewed configuration. Preserve existing Codex auth, sessions and state.
+reviewed configuration. To return to the existing upstream-managed daemon,
+confirm the socket is no longer in use, then run `codex app-server daemon start`
+with its existing saved preferences. Preserve existing Codex auth, sessions
+and state.
