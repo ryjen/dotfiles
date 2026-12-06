@@ -37,6 +37,7 @@ class ObservationTests(unittest.TestCase):
             report = scope.observe(Path.cwd(), "pull_request", Path("event.json"))
         self.assertEqual(report["status"], "unknown")
         self.assertNotIn("targets", report)
+        self.assertEqual(report["failed_revision"], "candidate")
 
     def test_non_pr_does_not_evaluate(self):
         with patch.object(scope, "evaluate_targets") as evaluate:
@@ -58,11 +59,19 @@ class ObservationTests(unittest.TestCase):
         self.assertIn("--no-write-lock-file", args)
         self.assertIn("--no-update-lock-file", args)
         self.assertNotIn("--impure", args)
-        self.assertIn("?rev=" + BASE, args[-1])
+        self.assertIn("?rev=" + BASE + "&shallow=1", args[-1])
+        self.assertEqual(command.call_args.kwargs["stderr"], subprocess.PIPE)
 
     def test_evaluation_failure_unknown(self):
         with patch.object(subprocess, "check_output", side_effect=subprocess.TimeoutExpired("nix", 120)):
             self.assertIsNone(scope.evaluate_targets(Path.cwd(), BASE))
+
+    def test_failed_evaluation_reports_fixed_category(self):
+        error = subprocess.CalledProcessError(1, "nix", stderr=b"shallow repository: arbitrary input")
+        with patch.object(subprocess, "check_output", side_effect=error), patch("builtins.print") as output:
+            self.assertIsNone(scope.evaluate_targets(Path.cwd(), BASE))
+        self.assertIn("shallow-repository", output.call_args.args[0])
+        self.assertNotIn("arbitrary input", output.call_args.args[0])
 
 
 if __name__ == "__main__":

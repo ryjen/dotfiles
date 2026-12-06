@@ -6,6 +6,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 
@@ -97,7 +98,8 @@ def evaluate_targets(root: Path, revision: str) -> dict[str, str] | None:
     if not re.fullmatch(r"[0-9a-f]{40}", revision):
         return None
     # Use an exact Git revision, not a path export that loses flake metadata.
-    ref = "git+" + root.resolve().as_uri() + "?rev=" + revision
+    # Match the shallow Git checkout used by CI, without fetching history.
+    ref = "git+" + root.resolve().as_uri() + "?rev=" + revision + "&shallow=1"
     fields = " ".join(
         f'{json.dumps(name)} = ({expression}).drvPath;'
         for name, expression in TARGETS.items()
@@ -111,7 +113,7 @@ def evaluate_targets(root: Path, revision: str) -> dict[str, str] | None:
             ["nix", "eval", "--json", "--no-write-lock-file", "--no-update-lock-file",
              "--option", "accept-flake-config", "false", "--option",
              "allow-import-from-derivation", "false", "--expr", expr],
-            cwd=root, stderr=subprocess.DEVNULL, timeout=120,
+            cwd=root, stderr=subprocess.PIPE, timeout=120,
         )
         result = json.loads(raw)
         targets = result["targets"]
@@ -122,7 +124,27 @@ def evaluate_targets(root: Path, revision: str) -> dict[str, str] | None:
         ):
             return None
         return targets
+    except subprocess.CalledProcessError as exc:
+        # Report fixed categories only; raw evaluator output is untrusted.
+        stderr = (exc.stderr or b"").lower()
+        category = "nix-evaluation-failed"
+        for marker, reason in (
+            (b"shallow", "shallow-repository"),
+            (b"unrecognised flag", "unsupported-flag"),
+            (b"unrecognized flag", "unsupported-flag"),
+            (b"import-from-derivation", "import-from-derivation"),
+            (b"lock file", "lockfile"),
+        ):
+            if marker in stderr:
+                category = reason
+                break
+        print(f"Derivation observation: {category} (exit {exc.returncode})", file=sys.stderr)
+        return None
+    except subprocess.TimeoutExpired:
+        print("Derivation observation: evaluation-timeout", file=sys.stderr)
+        return None
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+        print("Derivation observation: unavailable or invalid output", file=sys.stderr)
         return None
 
 
@@ -136,6 +158,7 @@ def observe(root: Path, event_name: str, event_path: Path) -> dict:
     previous = evaluate_targets(root, base)
     current = evaluate_targets(root, candidate) if previous is not None else None
     if previous is None or current is None:
+        report["failed_revision"] = "base" if previous is None else "candidate"
         return report
     report["status"] = "compared"
     report["targets"] = {
