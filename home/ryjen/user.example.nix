@@ -62,6 +62,14 @@ _: {
   # aligned with the packaged CLI instead of being downloaded into a user cache.
   # dotfiles.playwright.enable = false;
 
+  # Cloud CLIs are Nix-managed and independently optional. Dubnium enables all
+  # five by default; authentication and provider configuration stay user-local.
+  # dotfiles.cloud.aws.enable = false;
+  # dotfiles.cloud.gcloud.enable = false;
+  # dotfiles.cloud.oci.enable = false;
+  # dotfiles.cloud.azure.enable = false;
+  # dotfiles.cloud.digitalocean.enable = false;
+
   # dotfiles.pip.enable = false;
   # dotfiles.pip.prefix = "${config.home.homeDirectory}/.local/share/pip";
   # dotfiles.pip.globalPackagesFile = ".config/pip/global-packages.txt";

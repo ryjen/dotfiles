@@ -10,6 +10,7 @@
     ./bitwarden.nix
     ./browser.nix
     ./byobu.nix
+    ./cloud.nix
     ./common.nix
     ./configctl.nix
     ./cowsay.nix

@@ -17,6 +17,13 @@
 
   dotfiles = {
     host.name = "dubnium";
+    cloud = {
+      aws.enable = lib.mkDefault true;
+      gcloud.enable = lib.mkDefault true;
+      oci.enable = lib.mkDefault true;
+      azure.enable = lib.mkDefault true;
+      digitalocean.enable = lib.mkDefault true;
+    };
     profiles = {
       browser.enable = lib.mkDefault true;
       android.enable = lib.mkDefault false;

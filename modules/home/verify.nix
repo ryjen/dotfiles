@@ -7,6 +7,7 @@
     ./android.nix
     ./agents.nix
     ./bat.nix
+    ./cloud.nix
     ./common.nix
     ./cowsay.nix
     ./devtools.nix
