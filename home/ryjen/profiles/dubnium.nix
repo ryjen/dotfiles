@@ -15,6 +15,21 @@
     self.packages.${pkgs.stdenv.hostPlatform.system}.calathea
   ];
 
+  # Prefer Chromium on Dubnium while retaining Firefox as an installed browser.
+  home.sessionVariables = {
+    BROWSER = "chromium";
+    DEFAULT_BROWSER = "chromium";
+  };
+
+  xdg.mimeApps.defaultApplications = {
+    "text/html" = "chromium-browser.desktop";
+    "application/xhtml+xml" = "chromium-browser.desktop";
+    "x-scheme-handler/about" = "chromium-browser.desktop";
+    "x-scheme-handler/http" = "chromium-browser.desktop";
+    "x-scheme-handler/https" = "chromium-browser.desktop";
+    "x-scheme-handler/unknown" = "chromium-browser.desktop";
+  };
+
   dotfiles = {
     host.name = "dubnium";
     cloud = {
