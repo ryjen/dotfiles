@@ -59,6 +59,14 @@ let
   check = condition: message: if condition then "" else builtins.throw message;
   evaluated = builtins.concatStringsSep "" [
     (check (
+      workstation.programs.obs-studio.enable
+      && hasPkg workstation workstation.programs.obs-studio.finalPackage
+      && lib.hasInfix "bluetooth.autoswitch-to-headset-profile = false"
+        workstation.xdg.configFile."wireplumber/wireplumber.conf.d/51-conferencing.conf".text
+      && !none.programs.obs-studio.enable
+      && !uxOnly.programs.obs-studio.enable
+    ) "Dubnium must install OBS and preserve independent Bluetooth audio without making OBS mandatory for meeting UX")
+    (check (
       workstation.dotfiles.meeting.zoom.enable
       && workstation.dotfiles.meeting.teams.enable
       && workstation.dotfiles.meeting.phoneCamera.enable

@@ -38,6 +38,59 @@ The helper can use an optional `/dev/dubnium-camera` alias if one exists, but
 the current host module does not create that alias; it otherwise discovers
 the `v4l2loopback` device through sysfs.
 
+## On-demand OBS installation and independent audio
+
+The Dubnium Home Manager profile enables the native `programs.obs-studio.enable`
+option by default. Other profiles can opt in using that same option; OBS is
+not started automatically. No additional virtual camera is provisioned.
+
+The Dubnium profile also installs a user-level WirePlumber configuration
+fragment disabling automatic Bluetooth headset-profile switching. Select the
+external microphone and Bluetooth stereo output independently using
+`wpctl status --name`, `wpctl set-default ID`, or the meeting application's
+device settings. PipeWire numeric IDs are transient; WirePlumber remembers
+device names. Keep device identifiers and camera bindings local.
+After the next authorized activation and session restart, verify
+`wpctl settings bluetooth.autoswitch-to-headset-profile`. A previously saved
+runtime setting can override the fragment; inspect it before clearing an
+override. This setting does not forbid manual headset-profile selection.
+
+## Composed screen sharing
+
+Use the existing OBS profile and collection (see Tier 3). The init contract
+creates missing files only and refuses to replace an existing collection.
+Keep custom scenes and local device bindings writable in OBS. Do not import
+a replacement over a working collection.
+
+1. Select the intended window or display through the PipeWire portal. Keep
+   capture hidden until ready. Fit the capture to the canvas, using
+   Scale to inner bounds for windows that resize.
+2. Select the physical USB camera or a qualified phone camera as the camera
+   source. Keep the camera above the screen source. In OBS Settings > Audio,
+   disable global audio devices for this presentation profile; choose the
+   microphone and speakers directly in the meeting application.
+3. For a feathered 16:9 overlay, add Image Mask/Blend to the camera source,
+   choose Alpha Mask (Color Channel) with white as the visible color, and
+   select `$XDG_DATA_HOME/dubnium/obs/v1/masks/camera-feathered.png`
+   (default: `~/.local/share/dubnium/obs/v1/masks/camera-feathered.png`).
+   Optionally add Color Correction with 90% opacity. Apply the filters to a
+   nested scene if a full-frame camera should remain unfiltered.
+4. Share an OBS windowed projector when the meeting client and portal support
+   it, to retain screen-share text quality. Alternatively use OBS Virtual
+   Camera when qualified; only one producer may own the existing loopback
+   device at a time. Never feed that same device back into OBS as its input
+   while OBS is writing to it. Stop the phone bridge before using the shared
+   loopback as OBS output.
+5. Verify remote readability and audio in Zoom, Meet and Teams separately.
+   Portal availability alone does not prove capture works. Keep meeting
+   controls outside the shared window. Stop sharing or select an explicitly
+   blank scene before exposing private content.
+
+The existing portable template deliberately starts with all capture items
+hidden. Add a full-frame Camera scene and empty Privacy scene locally if
+needed; their automatic template migration is not part of this change.
+The existing meeting privacy and clipboard lifecycle remains unchanged.
+
 ## Ownership Boundaries
 
 - **Generated meeting fragment** (`hypr/custom.d/meeting.conf`): owned by
