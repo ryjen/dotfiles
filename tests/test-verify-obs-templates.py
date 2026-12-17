@@ -105,5 +105,40 @@ class ObsTemplateVerifierTest(unittest.TestCase):
         verifier.verify_collection(self.collection)
 
 
+class ObsModesVerifierTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.collection = json.loads(COLLECTION_PATH.with_name("scene-modes.json").read_text())
+
+    def assert_rejected(self, mutate) -> None:
+        collection = copy.deepcopy(self.collection)
+        mutate(collection)
+        with self.assertRaises(ValueError):
+            verifier.verify_modes(collection)
+
+    def test_accepts_four_modes(self) -> None:
+        verifier.verify_modes(self.collection)
+
+    def test_rejects_nonblank_startup_or_off(self) -> None:
+        self.assert_rejected(lambda c: c.update(current_program_scene="Demo"))
+        self.assert_rejected(lambda c: c["sources"][-1]["settings"]["items"].append(
+            copy.deepcopy(c["sources"][2]["settings"]["items"][0])
+        ))
+
+    def test_rejects_visible_capture(self) -> None:
+        self.assert_rejected(lambda c: c["sources"][2]["settings"]["items"][0].update(visible=True))
+
+    def test_rejects_wrong_shortcut_or_capture_reference(self) -> None:
+        self.assert_rejected(lambda c: c["sources"][-1]["hotkeys"]["OBSBasic.SelectScene"][0].update(key="OBS_KEY_2"))
+        self.assert_rejected(lambda c: c["sources"][2]["settings"]["items"][0].update(source_uuid="missing"))
+
+    def test_rejects_audio_or_local_binding(self) -> None:
+        self.assert_rejected(lambda c: c["sources"][1].update(mixers=1))
+        self.assert_rejected(lambda c: c["sources"][1]["settings"].update(device_id="/dev/video0"))
+
+    def test_rejects_noncut_transition(self) -> None:
+        self.assert_rejected(lambda c: c.update(current_transition="Fade"))
+        self.assert_rejected(lambda c: c.update(transition_duration=300))
+
+
 if __name__ == "__main__":
     unittest.main()

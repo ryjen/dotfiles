@@ -118,7 +118,10 @@ The existing meeting privacy and clipboard lifecycle remains unchanged.
 
 The optional `dubctl-present` executable controls OBS composition only.
 The proposed PATH command is `dubctl present` once `dubctl commands` confirms
-that it is selected; the direct executable works independently of the core.
+that it is selected; the direct executable works independently of the core. Check
+`dubctl commands --format json` for a selected, non-shadowed `present`
+entry, then run `dubctl present --help`. If discovery is unavailable,
+continue using the direct executable; do not change the core resolver.
 
 | Command (direct executable) | Scene | OBS shortcut |
 | --- | --- | --- |
@@ -136,15 +139,18 @@ collection. The original Configctl initializer and legacy shortcuts are
 unchanged. The new collection starts on Off with all capture items hidden.
 Disable Studio Mode, select Cut and Program output, disable OBS global
 audio devices, bind the camera and screen locally, and enable only the
-intended items. Group the Demo camera before scaling and add the approved
-10 px circular mask to that group as above. The portable collection does
+intended items. Group the Demo camera at its native 4:3 aspect ratio, add Image Mask/Blend
+to the group (not the shared camera), choose Alpha Mask (Color Channel),
+and select `~/.local/share/dubnium/obs/v1/masks/camera-circle-640x480.png`.
+Resize the group uniformly. This keeps the full Camera scene unfiltered. The portable collection does
 not embed a machine-local mask path or camera binding. Use synthetic
 content to verify every scene and the four hotkey assignments before
 sharing. Leave Off empty. Do not use the CLI as a privacy guarantee.
 
-The relay requires exactly one non-projector OBS control window with the
-English title suffix ` - Scenes: Dubnium Presentation Modes`. Other
-titles/collections are refused. Success confirms only compositor
+The relay requires exactly one non-projector OBS control window with an
+English OBS title containing the profile label and ending in ` - Scenes: Dubnium Presentation Modes`. Other
+titles/collections are refused; use the OBS UI if running a translated
+interface or if the window title differs. Success confirms only compositor
 acknowledgement; OBS may still ignore the hotkey or change preview instead
 of program output. Status reports unknown rather than recording the last
 request. Exit 2 indicates invalid arguments; exit 1 indicates an unavailable

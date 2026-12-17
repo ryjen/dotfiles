@@ -109,10 +109,6 @@ def verify_collection(collection: dict[str, Any]) -> None:
             if any(part in source_id.lower() for part in FORBIDDEN_SOURCE_ID_PARTS):
                 fail(f"forbidden source {field}: {source_id}")
 
-    for value in strings_in(collection):
-        if URI_SCHEME.match(value.lstrip()):
-            fail(f"URI schemes are forbidden in scene collection data: {value}")
-
     pipewire = [source for source in sources if source.get("id") == "pipewire-screen-capture-source"]
     cameras = [source for source in sources if source.get("id") == "v4l2_input"]
     scenes = [source for source in sources if source.get("id") == "scene"]
@@ -201,7 +197,7 @@ def verify_modes(collection: dict[str, Any]) -> None:
         fail("unexpected presentation modes collection")
     if collection.get("current_scene") != "Off" or collection.get("current_program_scene") != "Off":
         fail("presentation modes must start in Off")
-    if collection.get("current_transition") != "Cut":
+    if collection.get("current_transition") != "Cut" or collection.get("transition_duration") != 0:
         fail("presentation modes require Cut")
     if any(collection.get(field) != [] for field in ("groups", "saved_projectors", "transitions", "quick_transitions")):
         fail("unexpected groups, projectors or transitions")

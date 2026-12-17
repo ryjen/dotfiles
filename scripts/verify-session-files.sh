@@ -319,6 +319,7 @@ for script in \
 	dub-launch \
 	dub-meeting-session \
 	dub-obs-hotkey \
+	dubctl-present \
 	dub-screenshot \
 	dub-session-doctor \
 	dub-session-reset \

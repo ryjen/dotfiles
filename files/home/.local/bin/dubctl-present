@@ -41,7 +41,10 @@ else
   esac
 fi
 
-clients=$(hyprctl clients -j)
+clients=$(hyprctl clients -j) || {
+  printf 'dubctl-present: cannot query Hyprland clients\n' >&2
+  exit 1
+}
 windows=$(
   jq -ce '
     if type != "array" then error("invalid client inventory") else
@@ -57,7 +60,10 @@ windows=$(
         then . else error("invalid OBS address") end
     end
   ' <<< "$clients"
-)
+) || {
+  printf 'dubctl-present: invalid Hyprland client inventory\n' >&2
+  exit 1
+}
 count=$(jq -r 'length' <<< "$windows")
 if [[ "$count" != 1 ]]; then
   if "$legacy" && [[ "$count" == 0 ]]; then
@@ -68,19 +74,32 @@ if [[ "$count" != 1 ]]; then
 fi
 address=$(jq -r '.[0].address' <<< "$windows")
 
+if [[ ! "$address" =~ ^0x[[:xdigit:]]+$ ]]; then
+  printf 'dubctl-present: invalid OBS window address\n' >&2
+  exit 1
+fi
+
+dispatch_shortcut() {
+  local modifiers=$1 reply
+  reply=$(hyprctl dispatch sendshortcut "$modifiers,$key,address:$address") || {
+    printf 'dubctl-present: shortcut dispatch failed\n' >&2
+    return 1
+  }
+  if [[ "$reply" != ok ]]; then
+    printf 'dubctl-present: compositor did not acknowledge shortcut\n' >&2
+    return 1
+  fi
+}
+
 if "$legacy"; then
   # Old collections and their keys remain untouched.
-  hyprctl dispatch sendshortcut CTRL "ALT,$key,address:$address"
+  dispatch_shortcut "CTRL ALT"
   exit
 fi
 
 title=$(jq -r '.[0].title // ""' <<< "$windows")
-if [[ "$title" != OBS*' - Scenes: Dubnium Presentation Modes' ]]; then
+if [[ "$title" != "OBS "*' - Scenes: Dubnium Presentation Modes' || "$title" != *' - Profile: '* ]]; then
   printf 'dubctl-present: select Dubnium Presentation Modes in OBS first\n' >&2
-  exit 1
-fi
-if [[ ! "$address" =~ ^0x[[:xdigit:]]+$ ]]; then
-  printf 'dubctl-present: invalid OBS window address\n' >&2
   exit 1
 fi
 if [[ "$action" == status ]]; then
@@ -88,9 +107,5 @@ if [[ "$action" == status ]]; then
   exit 0
 fi
 # The new keys deliberately do not overlap the legacy CTRL+ALT+1..3 keys.
-reply=$(hyprctl dispatch sendshortcut CTRL "ALT SHIFT,$key,address:$address")
-if [[ "$reply" != ok ]]; then
-  printf 'dubctl-present: compositor did not acknowledge shortcut\n' >&2
-  exit 1
-fi
+dispatch_shortcut "CTRL ALT SHIFT"
 printf 'Requested %s; shortcut dispatched, program scene unverified.\n' "$action"
