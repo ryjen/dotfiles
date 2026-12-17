@@ -69,10 +69,15 @@ a replacement over a working collection.
    source. Keep the camera above the screen source. In OBS Settings > Audio,
    disable global audio devices for this presentation profile; choose the
    microphone and speakers directly in the meeting application.
-3. For a feathered 16:9 overlay, add Image Mask/Blend to the camera source,
-   choose Alpha Mask (Color Channel) with white as the visible color, and
-   select `$XDG_DATA_HOME/dubnium/obs/v1/masks/camera-feathered.png`
-   (default: `~/.local/share/dubnium/obs/v1/masks/camera-feathered.png`).
+3. Add Image Mask/Blend to the camera source and select Alpha Mask (Color
+   Channel), with white as the mask color and filter opacity at 100%.
+   Choose the mask matching the uncropped source aspect ratio from
+   `$XDG_DATA_HOME/dubnium/obs/v1/masks/` (default:
+   `~/.local/share/dubnium/obs/v1/masks/`):
+   - `camera-circle-640x480.png`: recommended for 640×480 (4:3); centered
+     circle, 200 px radius, Gaussian feathering with 12 px sigma and a
+     transparent perimeter. Preserve aspect ratio when resizing.
+   - `camera-feathered.png`: existing 16:9 rounded rectangle.
    Optionally add Color Correction with 90% opacity. Apply the filters to a
    nested scene if a full-frame camera should remain unfiltered.
 4. Share an OBS windowed projector when the meeting client and portal support
@@ -87,8 +92,14 @@ a replacement over a working collection.
    blank scene before exposing private content.
 
 The existing portable template deliberately starts with all capture items
-hidden. Add a full-frame Camera scene and empty Privacy scene locally if
-needed; their automatic template migration is not part of this change.
+hidden. To add a full-frame Camera scene, create a new scene and reuse the
+unfiltered camera source, fitting it to the canvas without stretching. For
+an overlay-specific mask, nest that scene in the presentation scene and
+apply the mask to the nested source, not the original camera. To add a
+Privacy scene, create an empty scene with no capture or audio sources.
+Verify its output before relying on it; it cannot hide content shared
+directly outside OBS. Stop the meeting client's share before opening
+sensitive material. No automatic template migration is performed.
 The existing meeting privacy and clipboard lifecycle remains unchanged.
 
 ## Ownership Boundaries
