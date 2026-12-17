@@ -118,7 +118,7 @@ in
     };
 
     # mpv remains the general-purpose player for ad-hoc files, URLs and video.
-    # Managed-library playback belongs to the optional MPD/rmpc layer.
+    # Managed-library playback belongs to the optional MPD/Euphonica layer.
     programs.mpv = {
       enable = true;
 

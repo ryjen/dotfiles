@@ -267,12 +267,6 @@ def validate_music_apps() -> None:
         )
 
     validate_compose_app(
-        "rmpc",
-        "ron",
-        expected_promoted="files/home/.config/rmpc/custom.d/dubnium/*.ron",
-        expected_source_order=["source_inputs", "promoted_inputs", "local", "custom"],
-    )
-    validate_compose_app(
         "beets",
         "yaml",
         expected_promoted="files/home/.config/beets/custom.d/dubnium/*.yaml",

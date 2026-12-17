@@ -106,29 +106,26 @@ check_contains files/home/.local/bin/dub-terminal 'TERMINAL:-kitty'
 # Literal ERE: match the source text "$HOME" without expanding it here.
 # shellcheck disable=SC2016
 check_contains modules/home/session.nix 'TERMINAL_COMMAND = "\$HOME/\.local/bin/dub-terminal"'
-check_contains modules/home/music-library.nix 'dub-terminal --title'
-check_not_contains modules/home/music-library.nix 'pkgs\.kitty.*/bin/kitty'
 
 # --- Managed music surface ---
 printf -- '\n--- Managed music surface ---\n'
 check_exists files/home/.local/libexec/dubnium-music-control
-check_exists files/home/.local/libexec/dubnium-music-status
+check_not_exists files/home/.local/libexec/dubnium-music-status
 check_contains modules/home/music-library.nix '\.local/libexec/dubnium-music-control'
-check_contains modules/home/music-library.nix '\.local/libexec/dubnium-music-status'
-check_contains files/home/.config/waybar/config.jsonc 'dubnium-music-control'
-check_contains files/home/.config/waybar/config.jsonc 'on-click-middle.*dub-terminal.*Music Library.*rmpc'
-check_not_contains files/home/.config/waybar/config.jsonc 'on-click-middle.*dubnium-music-control'
-check_contains files/home/.config/waybar/config.jsonc 'on-click-right.*dubnium-music-control toggle'
-check_not_contains files/home/.config/waybar/config.jsonc '"on-click"[[:space:]]*:.*dubnium-music-control'
+check_contains modules/home/music-library.nix 'xdg\.desktopEntries\."io.github.htkhiem.Euphonica"'
+check_contains modules/home/music-library.nix 'exec = lib.getExe pkgs.euphonica;'
+check_contains modules/home/music-library.nix 'enable-mpris = false;'
+check_contains modules/home/music-library.nix 'on-exit-action = "nothing";'
+check_contains modules/home/music-library.nix 'run-in-background = false;'
+check_not_contains modules/home/music-library.nix 'dub-terminal|programs\.rmpc|dubnium-music-status'
+check_not_contains files/home/.config/waybar/config.jsonc 'custom/music|dubnium-music-(control|status)'
+check_not_contains files/home/.config/waybar/style.css '#custom-music'
 # Literal EREs: match the source variable reference "$mpc_bin" itself.
 # shellcheck disable=SC2016
 check_contains files/home/.local/libexec/dubnium-music-control 'exec "\$mpc_bin" stop'
 # shellcheck disable=SC2016
 check_contains files/home/.local/libexec/dubnium-music-control 'exec "\$mpc_bin" play'
 check_not_contains files/home/.local/libexec/dubnium-music-control 'play-pause'
-check_contains files/home/.config/waybar/config.jsonc 'on-click-backward.*dubnium-music-control previous'
-check_contains files/home/.config/waybar/config.jsonc 'on-click-forward.*dubnium-music-control next'
-check_not_contains files/home/.config/waybar/config.jsonc 'on-click-(backward|forward).*delete-current'
 # Literal ERE: match the source text "$mainMod" without expanding it here.
 # shellcheck disable=SC2016
 check_contains files/home/.config/hypr/adopted.d/dubnium.conf 'bind = \$mainMod SHIFT, Delete, exec, ~/.local/libexec/dubnium-music-control delete-current'
