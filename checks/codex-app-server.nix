@@ -70,7 +70,7 @@ assert builtins.length remote.Service.ExecStart == 1;
 assert !(builtins.tryEval unsupported.home.username).success;
 assert dubnium.dotfiles.codexAppServer.enable;
 assert dubnium.dotfiles.codexAppServer.remoteControl;
-assert !dubnium.dotfiles.codexAppServer.autoStart;
+assert dubnium.dotfiles.codexAppServer.autoStart;
 pkgs.runCommand "check-codex-app-server" { nativeBuildInputs = [ pkgs.systemd ]; } ''
   # Parse the actual Home Manager output, treating warnings on the unit as errors.
   export XDG_RUNTIME_DIR="$TMPDIR/runtime"
