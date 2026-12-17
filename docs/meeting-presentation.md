@@ -78,8 +78,10 @@ a replacement over a working collection.
      circle, 200 px radius, Gaussian feathering with 12 px sigma and a
      transparent perimeter. Preserve aspect ratio when resizing.
    - `camera-feathered.png`: existing 16:9 rounded rectangle.
-   Optionally add Color Correction with 90% opacity. Apply the filters to a
-   nested scene if a full-frame camera should remain unfiltered.
+   Optionally add Color Correction with 90% opacity. Keep the mask's
+   Stretch Image option disabled. If the full-frame camera should remain
+   unfiltered, apply the overlay filters to a camera-only group at the
+   camera's aspect ratio, then resize the group uniformly.
 4. Share an OBS windowed projector when the meeting client and portal support
    it, to retain screen-share text quality. Alternatively use OBS Virtual
    Camera when qualified; only one producer may own the existing loopback
@@ -94,8 +96,9 @@ a replacement over a working collection.
 The existing portable template deliberately starts with all capture items
 hidden. To add a full-frame Camera scene, create a new scene and reuse the
 unfiltered camera source, fitting it to the canvas without stretching. For
-an overlay-specific mask, nest that scene in the presentation scene and
-apply the mask to the nested source, not the original camera. To add a
+an overlay-specific mask, put the reused camera source into a group in
+the presentation scene and apply the mask to the group, not the original
+camera or a full-canvas 16:9 scene. To add a
 Privacy scene, create an empty scene with no capture or audio sources.
 Verify its output before relying on it; it cannot hide content shared
 directly outside OBS. Stop the meeting client's share before opening
