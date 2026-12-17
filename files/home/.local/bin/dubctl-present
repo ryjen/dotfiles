@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# A user-session convenience relay, not an OBS program-state attestation.
+usage() {
+  cat <<'EOF'
+Usage: dubctl-present camera|demo|presentation|off|status|--help
+Requires a normal Hyprland user session, jq and a running OBS control window.
+Select the qualified Dubnium Presentation Modes collection first.
+Scene commands dispatch a shortcut; status is read-only and cannot confirm
+the active program scene. Off does not mute audio or stop direct sharing.
+EOF
+}
+
+legacy=false
+if [[ "${1-}" == legacy ]]; then
+  legacy=true
+  shift
+fi
+if [[ "$#" != 1 ]]; then
+  usage >&2
+  exit 2
+fi
+action=$1
+if "$legacy"; then
+  case "$action" in
+    code-only) key=1 ;;
+    code-camera) key=2 ;;
+    camera-toggle) key=3 ;;
+    *) usage >&2; exit 2 ;;
+  esac
+else
+  case "$action" in
+    -h|--help) usage; exit 0 ;;
+    camera) key=1 ;;
+    demo) key=2 ;;
+    presentation) key=3 ;;
+    off) key=4 ;;
+    status) key= ;;
+    *) usage >&2; exit 2 ;;
+  esac
+fi
+
+clients=$(hyprctl clients -j)
+windows=$(
+  jq -ce '
+    if type != "array" then error("invalid client inventory") else
+      [
+        .[]
+        | select(
+            .class == "com.obsproject.Studio"
+            and (((.title // "") | ascii_downcase | contains("projector")) | not)
+          )
+        | {address, title}
+      ]
+      | if all(.[]; (.address | type == "string" and length > 0))
+        then . else error("invalid OBS address") end
+    end
+  ' <<< "$clients"
+)
+count=$(jq -r 'length' <<< "$windows")
+if [[ "$count" != 1 ]]; then
+  if "$legacy" && [[ "$count" == 0 ]]; then
+    exit 0
+  fi
+  printf 'dubctl-present: expected one OBS control window, found %s\n' "$count" >&2
+  exit 1
+fi
+address=$(jq -r '.[0].address' <<< "$windows")
+
+if "$legacy"; then
+  # Old collections and their keys remain untouched.
+  hyprctl dispatch sendshortcut CTRL "ALT,$key,address:$address"
+  exit
+fi
+
+title=$(jq -r '.[0].title // ""' <<< "$windows")
+if [[ "$title" != OBS*' - Scenes: Dubnium Presentation Modes' ]]; then
+  printf 'dubctl-present: select Dubnium Presentation Modes in OBS first\n' >&2
+  exit 1
+fi
+if [[ ! "$address" =~ ^0x[[:xdigit:]]+$ ]]; then
+  printf 'dubctl-present: invalid OBS window address\n' >&2
+  exit 1
+fi
+if [[ "$action" == status ]]; then
+  printf 'Collection: Dubnium Presentation Modes\nActive program scene: unknown\n'
+  exit 0
+fi
+# The new keys deliberately do not overlap the legacy CTRL+ALT+1..3 keys.
+reply=$(hyprctl dispatch sendshortcut CTRL "ALT SHIFT,$key,address:$address")
+if [[ "$reply" != ok ]]; then
+  printf 'dubctl-present: compositor did not acknowledge shortcut\n' >&2
+  exit 1
+fi
+printf 'Requested %s; shortcut dispatched, program scene unverified.\n' "$action"

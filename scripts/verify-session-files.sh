@@ -278,6 +278,8 @@ check_exists files/home/.local/share/dubnium/obs/v1/scene-collection.json
 # --- OBS helpers ---
 printf -- '\n--- OBS helpers ---\n'
 check_exists files/home/.local/bin/dub-obs-hotkey
+check_exists files/home/.local/bin/dubctl-present
+check_exists files/home/.local/share/dubnium/obs/v1/scene-modes.json
 
 # --- Contracts ---
 printf -- '\n--- Contracts ---\n'

@@ -96,6 +96,10 @@ in
         };
       };
       home.file = {
+        ".local/bin/dubctl-present" = {
+          source = ../../files/home/.local/bin/dubctl-present;
+          executable = true;
+        };
         ".local/bin/dub-obs-hotkey" = {
           source = ../../files/home/.local/bin/dub-obs-hotkey;
           executable = true;

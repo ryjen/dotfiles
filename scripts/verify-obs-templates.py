@@ -176,6 +176,13 @@ def verify_collection(collection: dict[str, Any]) -> None:
                     if source is not scenes[1] or name not in expected_camera_hotkeys:
                         fail("public key 3 may control only the Code + Camera camera item")
 
+    verify_portability(collection)
+
+
+def verify_portability(collection: dict[str, Any]) -> None:
+    for value in strings_in(collection):
+        if URI_SCHEME.match(value.lstrip()):
+            fail("URI schemes are forbidden in scene collection data")
     serialized = json.dumps(collection, sort_keys=True).lower()
     if re.search(r"[a-z]:\\\\users\\\\", serialized):
         fail("absolute Windows home paths are forbidden")
@@ -186,6 +193,51 @@ def verify_collection(collection: dict[str, Any]) -> None:
     for forbidden in FORBIDDEN_TEXT:
         if forbidden in serialized:
             fail(f"forbidden portable-template value: {forbidden}")
+
+
+def verify_modes(collection: dict[str, Any]) -> None:
+    names = ["Camera", "Demo", "Presentation", "Off"]
+    if collection.get("name") != "Dubnium Presentation Modes":
+        fail("unexpected presentation modes collection")
+    if collection.get("current_scene") != "Off" or collection.get("current_program_scene") != "Off":
+        fail("presentation modes must start in Off")
+    if collection.get("current_transition") != "Cut":
+        fail("presentation modes require Cut")
+    if any(collection.get(field) != [] for field in ("groups", "saved_projectors", "transitions", "quick_transitions")):
+        fail("unexpected groups, projectors or transitions")
+    if collection.get("modules") != {} or any(key.startswith(("DesktopAudioDevice", "AuxAudioDevice")) for key in collection):
+        fail("presentation modes must not initialize audio or modules")
+    if collection.get("scene_order") != [{"name": name} for name in names]:
+        fail("unexpected presentation scene order")
+    sources = collection.get("sources", [])
+    if [s.get("id") for s in sources] != ["pipewire-screen-capture-source", "v4l2_input", "scene", "scene", "scene", "scene"]:
+        fail("unexpected presentation sources")
+    if any(s.get("versioned_id") != s.get("id") for s in sources):
+        fail("unexpected versioned source")
+    if any(s.get("mixers") != 0 or s.get("filters") for s in sources):
+        fail("presentation sources must have no audio mixers or preset filters")
+    screen, camera, *scenes = sources
+    if [screen.get("name"), camera.get("name")] != ["Screen Capture", "Camera Overlay"]:
+        fail("unexpected capture source names")
+    if any(s.get("settings") != {} or s.get("hotkeys") != {} for s in (screen, camera)):
+        fail("capture bindings must remain local")
+    uuids = [s.get("uuid") for s in sources]
+    if any(not isinstance(u, str) or not u for u in uuids) or len(set(uuids)) != len(uuids):
+        fail("presentation sources require distinct UUIDs")
+    if [s.get("name") for s in scenes] != names:
+        fail("unexpected presentation scenes")
+    expected = [[camera], [screen, camera], [screen], []]
+    for i, (scene, wanted) in enumerate(zip(scenes, expected), start=1):
+        key = shortcut(i)
+        key[0]["shift"] = True
+        if scene.get("hotkeys") != {"OBSBasic.SelectScene": key}:
+            fail("unexpected presentation shortcut")
+        items = scene.get("settings", {}).get("items", [])
+        if [(item.get("name"), item.get("source_uuid")) for item in items] != [(s["name"], s["uuid"]) for s in wanted]:
+            fail("unexpected presentation scene items")
+        if any(item.get("visible") is not False for item in items):
+            fail("presentation capture items must start hidden")
+    verify_portability(collection)
 
 
 def main() -> int:
@@ -201,6 +253,11 @@ def main() -> int:
         if not isinstance(collection, dict):
             fail("scene collection root must be an object")
         verify_collection(collection)
+        with (template_root / "scene-modes.json").open(encoding="utf-8") as modes_file:
+            modes = json.load(modes_file)
+        if not isinstance(modes, dict):
+            fail("presentation modes root must be an object")
+        verify_modes(modes)
     except (OSError, configparser.Error, json.JSONDecodeError, ValueError) as error:
         print(f"OBS template verification failed: {error}", file=sys.stderr)
         return 1

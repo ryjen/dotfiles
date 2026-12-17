@@ -18,6 +18,7 @@ printf 'hyprctl %s\n' "$*" >> "${HYPRCTL_LOG:?}"
 if [ "${DISPATCH_FAIL:-0}" = 1 ]; then
   exit 1
 fi
+printf "ok\n"
 MOCKEOF
 chmod +x "$tmp/hyprctl"
 
@@ -101,4 +102,41 @@ if bash "$helper" code-only extra >"$tmp/stdout" 2>"$tmp/stderr"; then
 fi
 assert_no_dispatch
 
-printf 'dub-obs-hotkey relay tests passed\n'
+present="$root/files/home/.local/bin/dubctl-present"
+run_present() {
+  : >"$HYPRCTL_LOG"
+  bash "$present" "$@" >"$tmp/stdout" 2>"$tmp/stderr"
+}
+
+CLIENTS_JSON='[]'
+run_present --help || fail "help must be side-effect free"
+assert_no_dispatch
+if run_present off; then fail "missing OBS must fail"; fi
+assert_no_dispatch
+CLIENTS_JSON='[{"address":"0x123","class":"com.obsproject.Studio","title":"OBS 32 - Profile: Test - Scenes: Legacy"}]'
+if run_present off; then fail "wrong collection must fail"; fi
+assert_no_dispatch
+CLIENTS_JSON='[{"address":"0x123","class":"com.obsproject.Studio","title":"OBS 32 - Profile: Test - Scenes: Dubnium Presentation Modes"}]'
+run_present status || fail "status must succeed"
+assert_no_dispatch
+grep -q 'Active program scene: unknown' "$tmp/stdout" || fail "status must not claim scene"
+key=0
+for mode in camera demo presentation off; do
+  key=$((key + 1))
+  run_present "$mode" || fail "$mode must dispatch"
+  assert_dispatch "hyprctl dispatch sendshortcut CTRL ALT SHIFT,$key,address:0x123"
+  grep -q 'program scene unverified' "$tmp/stdout" || fail "dispatch must not claim activation"
+done
+DISPATCH_FAIL=1
+export DISPATCH_FAIL
+if run_present off; then fail "failed dispatch must fail"; fi
+unset DISPATCH_FAIL
+CLIENTS_JSON='[{"address":"0x123,bad","class":"com.obsproject.Studio","title":"OBS 32 - Profile: Test - Scenes: Dubnium Presentation Modes"}]'
+if run_present off; then fail "invalid address must fail"; fi
+assert_no_dispatch
+CLIENTS_JSON='[{"address":"0x123","class":"com.obsproject.Studio","title":"OBS 32 - Profile: Test - Scenes: Dubnium Presentation Modes"},{"address":"0x456","class":"com.obsproject.Studio","title":"OBS 32"}]'
+if run_present off; then fail "ambiguous windows must fail"; fi
+assert_no_dispatch
+if run_present camera extra; then fail "extra argv must fail"; fi
+assert_no_dispatch
+printf 'dubctl-present relay tests passed\n'

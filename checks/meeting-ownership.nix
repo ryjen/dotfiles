@@ -82,6 +82,7 @@ let
   hasUx = cfg: builtins.hasAttr "hypr/custom.d/meeting.conf" cfg.xdg.configFile;
   obsAssets = cfg: [
     (builtins.hasAttr ".local/bin/dub-obs-hotkey" cfg.home.file)
+    (builtins.hasAttr ".local/bin/dubctl-present" cfg.home.file)
     (builtins.hasAttr "hypr/custom.d/obs-hotkeys.conf" cfg.xdg.configFile)
     (builtins.hasAttr "dubnium/meeting/obs-init.json" cfg.xdg.configFile)
     (builtins.hasAttr "dubnium/obs/v1" cfg.xdg.dataFile)
