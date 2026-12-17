@@ -15,6 +15,16 @@
     self.packages.${pkgs.stdenv.hostPlatform.system}.calathea
   ];
 
+  # Install OBS on demand; leave camera devices and mutable scenes user-owned.
+  programs.obs-studio.enable = lib.mkDefault true;
+
+  # Keep Bluetooth headphones in their playback profile when a separate mic is used.
+  xdg.configFile."wireplumber/wireplumber.conf.d/51-conferencing.conf".text = ''
+    wireplumber.settings = {
+      bluetooth.autoswitch-to-headset-profile = false
+    }
+  '';
+
   # Prefer Chromium on Dubnium while retaining Firefox as an installed browser.
   home.sessionVariables = {
     BROWSER = "chromium";
