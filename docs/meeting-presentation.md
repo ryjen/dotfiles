@@ -10,7 +10,7 @@ workstation profile; other profiles retain the option defaults.
 
 ```nix
 dotfiles.meeting = {
-  enable = true;             # Workspace, privacy mode, OBS and presentation UX
+  enable = true;             # Workspace and privacy UX (legacy OBS tools retained)
   zoom.enable = true;        # Zoom application and optional meeting window rule
   teams.enable = true;       # Teams window matching only; no browser installation
   phoneCamera.enable = true; # USB-only camera helper and its dependencies
@@ -18,6 +18,15 @@ dotfiles.meeting = {
 ```
 
 Disabling `meeting.enable` does not uninstall Zoom or the phone camera helper.
+On graphical workstation and laptop profiles with user systemd support, Eww
+quote-overlay tooling remains installed independently. OBS templates, masks and
+scene hotkeys also remain installed when `programs.obs-studio.enable = true`.
+Existing meeting-enabled profiles retain their OBS tooling for compatibility
+with externally installed OBS. No OBS package is implied by meeting mode.
+The existing clipboard-history and meeting-privacy service gate is unchanged;
+restore any active privacy journal before disabling meeting mode or retiring
+its services. Presentation shortcuts alone do not suppress notifications or
+suspend clipboard history.
 Disabling `zoom.enable` or `phoneCamera.enable` does not disable meeting UX.
 Chromium and Firefox are owned by `dotfiles.profiles.browser.enable`; Teams
 uses an ordinary browser tab and does not install or require a dedicated PWA.
@@ -110,8 +119,11 @@ The existing meeting privacy and clipboard lifecycle remains unchanged.
 - **Generated meeting fragment** (`hypr/custom.d/meeting.conf`): owned by
   `modules/home/meeting.nix`. Do not edit manually; changes are overwritten
   on activation.
+- **Generated OBS hotkeys** (`hypr/custom.d/obs-hotkeys.conf`): separate from
+  meeting workspace rules; owned by `modules/home/meeting.nix`. Existing
+  shortcut meanings are preserved.
 - **OBS immutable templates** (`files/home/.local/share/dubnium/obs/v1/`):
-  shipped by the NixOS module and installed via `xdg.dataFile`. The executor
+  shipped by the Home Manager meeting module and installed via `xdg.dataFile`. The executor
   copies them into the live OBS profile on first `configctl init apply
   obs-presentation`.
 - **Waybar rendered config**: owned by `modules/home/waybar.nix`. Templates in
