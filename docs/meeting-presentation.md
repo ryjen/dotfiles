@@ -75,7 +75,7 @@ a replacement over a working collection.
    `$XDG_DATA_HOME/dubnium/obs/v1/masks/` (default:
    `~/.local/share/dubnium/obs/v1/masks/`):
    - `camera-circle-640x480.png`: recommended for 640×480 (4:3); centered
-     circle, 200 px radius, Gaussian feathering with 12 px sigma and a
+     circle, 200 px radius, Gaussian feathering with 10 px sigma and a
      transparent perimeter. Preserve aspect ratio when resizing.
    - `camera-feathered.png`: existing 16:9 rounded rectangle.
    Optionally add Color Correction with 90% opacity. Keep the mask's
