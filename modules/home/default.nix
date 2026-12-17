@@ -10,9 +10,11 @@
     ./bitwarden.nix
     ./browser.nix
     ./byobu.nix
+    ./cloud.nix
     ./common.nix
     ./configctl.nix
     ./cowsay.nix
+    ./codex-app-server.nix
     ./codex-desktop.nix
     ./devtools.nix
     ./direnv.nix

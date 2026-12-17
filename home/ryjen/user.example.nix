@@ -29,6 +29,12 @@ _: {
   # Other profiles leave the application disabled by default.
   # dotfiles.codexDesktop.enable = false;
 
+  # Headless Codex uses the existing npm CLI; remote control and autostart
+  # are explicit options. Dubnium selects remote control but not autostart.
+  # dotfiles.codexAppServer.enable = false;
+  # dotfiles.codexAppServer.remoteControl = false;
+  # dotfiles.codexAppServer.autoStart = false;
+
   # dotfiles.uv.enable = false;
   # dotfiles.uv.toolsFile = ".config/uv/tools.toml";
 
@@ -55,6 +61,14 @@ _: {
   # Playwright is Nix-managed so browser binaries remain immutable and version-
   # aligned with the packaged CLI instead of being downloaded into a user cache.
   # dotfiles.playwright.enable = false;
+
+  # Cloud CLIs are Nix-managed and independently optional. Dubnium enables all
+  # five by default; authentication and provider configuration stay user-local.
+  # dotfiles.cloud.aws.enable = false;
+  # dotfiles.cloud.gcloud.enable = false;
+  # dotfiles.cloud.oci.enable = false;
+  # dotfiles.cloud.azure.enable = false;
+  # dotfiles.cloud.digitalocean.enable = false;
 
   # dotfiles.pip.enable = false;
   # dotfiles.pip.prefix = "${config.home.homeDirectory}/.local/share/pip";

@@ -353,6 +353,10 @@
               touch "$out"
             '';
 
+        codex-app-server-contract = import ./checks/codex-app-server.nix {
+          inherit pkgs home-manager self;
+        };
+
         meeting-option-ownership = import ./checks/meeting-ownership.nix {
           inherit pkgs home-manager self;
         };

@@ -13,6 +13,9 @@ let
       && config.dotfiles.host.graphical.enable
       && config.dotfiles.host.userSystemd.enable
     );
+  # Preserve legacy meeting users who supply OBS externally. New independent
+  # OBS tooling follows the native application option rather than desktop alone.
+  obsSupport = cfg.enable || (desktopSupport && config.programs.obs-studio.enable);
   obsHotkeyHelper = lib.escapeShellArg "${config.home.homeDirectory}/.local/bin/dub-obs-hotkey";
   ewwOverlayHelper = lib.escapeShellArg "${config.home.homeDirectory}/.local/libexec/dubnium-eww-quote-overlay";
   singleLineString = lib.types.strMatching "[^\n\r]*";
@@ -71,8 +74,8 @@ in
         executable = true;
       };
     }
-    # Retain desktop presentation tools independently of the privacy lifecycle.
-    (lib.mkIf desktopSupport {
+    # Retain OBS presentation tools independently of the privacy lifecycle.
+    (lib.mkIf obsSupport {
       xdg = {
         configFile = {
           "hypr/custom.d/obs-hotkeys.conf".text = ''
@@ -97,6 +100,11 @@ in
           source = ../../files/home/.local/bin/dub-obs-hotkey;
           executable = true;
         };
+      };
+    })
+    # Eww is independent of both OBS and the meeting privacy lifecycle.
+    (lib.mkIf desktopSupport {
+      home.file = {
         ".local/libexec/dubnium-eww-quote-overlay" = {
           source = ../../files/home/.local/libexec/dubnium-eww-quote-overlay;
           executable = true;

@@ -99,7 +99,6 @@ Important constraints:
 | Hyprland | `apps/hypr.toml` | native include | active | Home Manager | Home Manager |
 | Zsh | `apps/zsh.toml` | native include | active | Home Manager | Home Manager |
 | MPD | `apps/mpd.toml` | native include | active | Home Manager | Home Manager |
-| rmpc | `apps/rmpc.toml` | compose | planned | Home Manager | configctl |
 | beets | `apps/beets.toml` | compose | planned | user | configctl |
 | Hyprpaper | `apps/hyprpaper.toml` | compose | planned | Home Manager | configctl |
 | Mako | `apps/mako.toml` | compose | planned | Home Manager | configctl |
@@ -111,7 +110,7 @@ Important constraints:
 | Variety | `init/variety.toml` | init | planned | Home Manager activation | configctl init |
 | Multi-agent worktrees skill | `init/multi-agent-worktrees.toml` | init | active, validate-only | dotfiles/manual copy | configctl init |
 
-For the managed-music workflow, MPD can use configctl immediately because MPD has native optional include support. rmpc and beets remain explicitly planned/write-disabled until Dubnium's existing composition engine supports their structured formats and ownership gates; see `ryjen/dubnium#693`.
+For the managed-music workflow, MPD can use configctl immediately because MPD has native optional include support. beets remains planned/write-disabled pending its ownership and adoption gates. Euphonica uses GSettings through Home Manager and has no configctl compose contract.
 
 ### OBS presentation initialization
 
@@ -145,7 +144,7 @@ Or build the check derivation explicitly:
 nix build .#checks.x86_64-linux.configctl-contracts
 ```
 
-The verifier checks that init contracts are valid TOML, use supported risk labels, have unique IDs, and that enabled contracts have dotfiles-side validation rules. For `npm-globals`, `pip-globals`, and `uv-tools`, it also verifies that contract paths match the Home Manager-managed paths and that referenced package/tool manifests exist. For `obs-presentation`, it requires the reviewed executor paths and behavior, the non-destructive default risk, the exact Camera Overlay structure, and no `device_id` key anywhere in the versioned OBS collection. The extended verifier also checks the managed-music app contracts so MPD remains active/native-include and rmpc/beets remain parser-gated, planned, and write-disabled until their executor support is implemented.
+The verifier checks that init contracts are valid TOML, use supported risk labels, have unique IDs, and that enabled contracts have dotfiles-side validation rules. For `npm-globals`, `pip-globals`, and `uv-tools`, it also verifies that contract paths match the Home Manager-managed paths and that referenced package/tool manifests exist. For `obs-presentation`, it requires the reviewed executor paths and behavior, the non-destructive default risk, the exact Camera Overlay structure, and no `device_id` key anywhere in the versioned OBS collection. The extended verifier also checks the managed-music app contracts so MPD remains active/native-include and beets remains parser-gated, planned, and write-disabled pending ownership activation.
 
 ## Non-goals
 

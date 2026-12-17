@@ -3,8 +3,8 @@
 The managed music workflow separates metadata ownership from playback state:
 
 ```text
-beets -> tagged files -> MPD -> rmpc
-                         \-> MPRIS -> Waybar
+beets -> tagged files -> MPD -> Euphonica
+                         \-> MPRIS
 
 mpv remains available for ad-hoc media and video only.
 ```
@@ -13,11 +13,10 @@ mpv remains available for ad-hoc media and video only.
 
 - **beets** is the canonical metadata and library-management authority.
 - **MPD** owns its derived tag cache, current queue, playback state, and stored playlists.
-- **rmpc** is the single interactive managed-music UI for browsing, queueing, searching, and playlists.
-- **Waybar** exposes lightweight MPD playback controls only.
+- **Euphonica** is the single interactive managed-music UI for browsing, queueing, searching, and playlists.
 - **mpv** remains the general-purpose player for video, URLs, and files outside the managed collection.
 
-Do not use MPD/rmpc as a tag-writing authority. Metadata changes continue to flow through beets and the tagged files.
+Do not use MPD/Euphonica as a tag-writing authority. Metadata changes continue to flow through beets and the tagged files.
 
 ## Declarative configuration
 
@@ -40,49 +39,37 @@ The module configures:
 - zeroconf disabled by default;
 - PipeWire output and ReplayGain auto mode;
 - MPD filesystem auto-update;
-- `mpd-mpris` for Waybar/MPRIS integration;
-- `rmpc` as the terminal library/queue/playlist UI;
+- `mpd-mpris` for existing MPRIS consumers;
+- `euphonica` as the GTK4 library/queue/playlist UI;
 - a single **Music Library** desktop entry for the normal application launcher;
 - `$XDG_DATA_HOME/mpd/playlists` as the persisted playlist directory.
 
 There is intentionally no separate `Music Window` or mpv-backed managed-music launcher.
 
-## Music Library / rmpc
+## Music Library / Euphonica
 
-Open **Music Library** from the normal launcher. rmpc retains its defaults and adds a small stable workflow:
+Open **Music Library** from the normal launcher. Euphonica connects to the
+existing local MPD service. Browse, search, queue tracks and manage stored
+playlists from the graphical client.
 
-| Key | Action |
-| --- | --- |
-| `1` | Queue |
-| `2` | Directories |
-| `3` | Playlists |
-| `4` | Artists |
-| `5` | Albums |
-| `6` | Search |
-| `Space` | Mark/unmark items for a multi-select operation |
-| `P` | Replace the queue with the highlighted item/collection/playlist and play it |
-| `w` | Add highlighted/marked item(s) to a new or existing playlist |
-| `W` | Add all items in the current pane to a new or existing playlist |
-| `Enter` | Open/inspect the highlighted playlist or collection |
-| `D` | Remove a track from a playlist, or delete the highlighted playlist with confirmation |
-| `Ctrl-R` | Rename the highlighted playlist |
-| `?` | Show rmpc's full help/keymap |
+MPD owns persisted playlists, including beets-generated M3U playlists. Client-side
+dynamic playlists are distinct; save their contents to an MPD playlist if they
+need to be shared with other clients.
 
-To create a playlist, browse or search for music, mark tracks with `Space` if needed, press `w`, and choose an existing playlist or enter a new playlist name in the modal. Use `W` when the entire current collection belongs in the playlist.
+Home Manager configures the local endpoint, disables Euphonica's MPRIS service
+and autostart/background mode, and sets the exit action to do nothing. The
+visualizer is disabled to avoid unnecessary audio capture and resource use.
+These managed settings are reapplied at Home Manager activation; other UI
+preferences remain user-owned. On NixOS, dconf support must be enabled (the
+standard Hyprland system module enables it by default).
 
-To play a persisted playlist, press `3`, highlight it, and press `P`. This replaces the current MPD queue with the playlist contents and starts the first track. Queue edits after that do not implicitly rewrite the stored playlist.
-
-MPD owns playlist persistence; rmpc is only the interactive client. Generated beets smart playlists and manually curated rmpc playlists share the same MPD playlist directory.
+Closing the client should leave MPD playing. Verify this and the existing
+playlist operations on the live host before treating the migration as complete.
 
 ## Playback controls
 
-The Dubnium music widget controls MPD directly:
-
-- left click: play/pause; if the MPD queue is empty, seed it from the managed library and start playback;
-- right click: next track;
-- middle click: previous track;
-- scroll up/down: seek forward/back ten seconds;
-- mouse-back: alternate quick-delete gesture for the current managed-library track.
+Use Euphonica for playback, queue and playlist control. Waybar no longer
+contains a managed-music widget or its mouse controls.
 
 The primary keyboard delete gesture is:
 
@@ -90,9 +77,9 @@ The primary keyboard delete gesture is:
 Super+Shift+Delete -> permanently delete the current managed-library track
 ```
 
-Both delete gestures call the same managed-library operation. The helper resolves the current MPD database URI, rejects URLs/absolute/traversal paths, and requires exactly one matching beets item. It commits the forced beets delete (`beet remove -d -f`) first; only after that succeeds does it prune the deleted URI from the current MPD queue and persisted MPD playlists, then request an MPD database update. Direct filesystem deletion is not used.
+The keyboard gesture calls the managed-library operation. The helper resolves the current MPD database URI, rejects URLs/absolute/traversal paths, and requires exactly one matching beets item. It commits the forced beets delete (`beet remove -d -f`) first; only after that succeeds does it prune the deleted URI from the current MPD queue and persisted MPD playlists, then request an MPD database update. Direct filesystem deletion is not used.
 
-The implementation helpers live under `~/.local/libexec` and are deliberately not user-facing CLI commands. The Technetium profile does not enable managed MPD and therefore does not expose the managed-music Waybar widget.
+The guarded deletion helper lives under `~/.local/libexec` and is deliberately not a user-facing CLI command. The Technetium profile does not enable managed MPD.
 
 Useful diagnostics:
 
@@ -101,7 +88,7 @@ systemctl --user status mpd mpd-mpris
 journalctl --user -u mpd -u mpd-mpris
 playerctl --player=mpd status
 mpc status
-rmpc
+euphonica
 ```
 
 ## Configctl ownership
@@ -109,7 +96,7 @@ rmpc
 The workflow is represented explicitly in the dotfiles configctl app-contract surface:
 
 - **MPD** is active as a `native-include` contract. Home Manager owns the generated root config; MPD loads configctl-controlled `custom.d/*.conf` and `local.conf` through `include_optional`.
-- **rmpc** is a planned `compose` contract. Its stable RON source lives at `files/home/.config/rmpc/base.ron`; Home Manager remains the runtime writer until reviewed structured composition ownership is activated.
+- **Euphonica** uses GSettings via Home Manager. No new configctl renderer or ownership transfer is needed.
 - **beets** is a planned `compose` contract. The existing `config.yaml` remains user-owned until takeover can preserve personal import/plugin settings safely.
 
 The normal MPD configctl workflow is:
