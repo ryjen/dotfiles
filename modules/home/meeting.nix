@@ -96,8 +96,28 @@ in
         };
       };
       home.file = {
-        ".local/bin/dubctl-present" = {
-          source = ../../files/home/.local/bin/dubctl-present;
+        ".local/bin/dubctl-present-camera" = {
+          source = ../../files/home/.local/bin/dubctl-present-camera;
+          executable = true;
+        };
+        ".local/bin/dubctl-present-demo" = {
+          source = ../../files/home/.local/bin/dubctl-present-demo;
+          executable = true;
+        };
+        ".local/bin/dubctl-present-presentation" = {
+          source = ../../files/home/.local/bin/dubctl-present-presentation;
+          executable = true;
+        };
+        ".local/bin/dubctl-present-off" = {
+          source = ../../files/home/.local/bin/dubctl-present-off;
+          executable = true;
+        };
+        ".local/bin/dubctl-present-status" = {
+          source = ../../files/home/.local/bin/dubctl-present-status;
+          executable = true;
+        };
+        ".local/libexec/dubnium-obs-control" = {
+          source = ../../files/home/.local/libexec/dubnium-obs-control;
           executable = true;
         };
         ".local/bin/dub-obs-hotkey" = {

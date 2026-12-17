@@ -3,13 +3,17 @@ set -euo pipefail
 
 # A user-session convenience relay, not an OBS program-state attestation.
 usage() {
-  cat <<'EOF'
-Usage: dubctl-present camera|demo|presentation|off|status|--help
-Requires a normal Hyprland user session, jq and a running OBS control window.
-Select the qualified Dubnium Presentation Modes collection first.
-Scene commands dispatch a shortcut; status is read-only and cannot confirm
-the active program scene. Off does not mute audio or stop direct sharing.
-EOF
+  if "$legacy"; then
+    printf 'Usage: dub-obs-hotkey code-only|code-camera|camera-toggle\n'
+    return
+  fi
+  printf 'Usage: dubctl-present-%s [--help]\n' "$action"
+  if [[ "$action" == status ]]; then
+    printf 'Read-only OBS collection check; active program scene remains unknown.\n'
+  else
+    printf 'Request OBS scene %s; mutates scene selection, not audio or sharing.\n' "$action"
+  fi
+  printf 'Requires an unprivileged Hyprland session, jq and OBS with the qualified Dubnium Presentation Modes collection.\n'
 }
 
 legacy=false
@@ -17,12 +21,9 @@ if [[ "${1-}" == legacy ]]; then
   legacy=true
   shift
 fi
-if [[ "$#" != 1 ]]; then
-  usage >&2
-  exit 2
-fi
-action=$1
+action=${1-}
 if "$legacy"; then
+  if [[ "$#" != 1 ]]; then usage >&2; exit 2; fi
   case "$action" in
     code-only) key=1 ;;
     code-camera) key=2 ;;
@@ -31,18 +32,23 @@ if "$legacy"; then
   esac
 else
   case "$action" in
-    -h|--help) usage; exit 0 ;;
     camera) key=1 ;;
     demo) key=2 ;;
     presentation) key=3 ;;
     off) key=4 ;;
     status) key= ;;
-    *) usage >&2; exit 2 ;;
+    *) printf 'dubnium-obs-control: invalid mode\n' >&2; exit 2 ;;
   esac
+  shift
+  if [[ "$#" == 1 && ( "$1" == --help || "$1" == -h ) ]]; then
+    usage
+    exit 0
+  fi
+  if [[ "$#" != 0 ]]; then usage >&2; exit 2; fi
 fi
 
 clients=$(hyprctl clients -j) || {
-  printf 'dubctl-present: cannot query Hyprland clients\n' >&2
+  printf 'dubnium-obs-control: cannot query Hyprland clients\n' >&2
   exit 1
 }
 windows=$(
@@ -61,7 +67,7 @@ windows=$(
     end
   ' <<< "$clients"
 ) || {
-  printf 'dubctl-present: invalid Hyprland client inventory\n' >&2
+  printf 'dubnium-obs-control: invalid Hyprland client inventory\n' >&2
   exit 1
 }
 count=$(jq -r 'length' <<< "$windows")
@@ -69,24 +75,24 @@ if [[ "$count" != 1 ]]; then
   if "$legacy" && [[ "$count" == 0 ]]; then
     exit 0
   fi
-  printf 'dubctl-present: expected one OBS control window, found %s\n' "$count" >&2
+  printf 'dubnium-obs-control: expected one OBS control window, found %s\n' "$count" >&2
   exit 1
 fi
 address=$(jq -r '.[0].address' <<< "$windows")
 
 if [[ ! "$address" =~ ^0x[[:xdigit:]]+$ ]]; then
-  printf 'dubctl-present: invalid OBS window address\n' >&2
+  printf 'dubnium-obs-control: invalid OBS window address\n' >&2
   exit 1
 fi
 
 dispatch_shortcut() {
   local modifiers=$1 reply
   reply=$(hyprctl dispatch sendshortcut "$modifiers,$key,address:$address") || {
-    printf 'dubctl-present: shortcut dispatch failed\n' >&2
+    printf 'dubnium-obs-control: shortcut dispatch failed\n' >&2
     return 1
   }
   if [[ "$reply" != ok ]]; then
-    printf 'dubctl-present: compositor did not acknowledge shortcut\n' >&2
+    printf 'dubnium-obs-control: compositor did not acknowledge shortcut\n' >&2
     return 1
   fi
 }
@@ -99,7 +105,7 @@ fi
 
 title=$(jq -r '.[0].title // ""' <<< "$windows")
 if [[ "$title" != "OBS "*' - Scenes: Dubnium Presentation Modes' || "$title" != *' - Profile: '* ]]; then
-  printf 'dubctl-present: select Dubnium Presentation Modes in OBS first\n' >&2
+  printf 'dubnium-obs-control: select Dubnium Presentation Modes in OBS first\n' >&2
   exit 1
 fi
 if [[ "$action" == status ]]; then

@@ -116,20 +116,25 @@ The existing meeting privacy and clipboard lifecycle remains unchanged.
 
 ## Four-mode presentation control
 
-The optional `dubctl-present` executable controls OBS composition only.
-The proposed PATH command is `dubctl present` once `dubctl commands` confirms
-that it is selected; the direct executable works independently of the core. Check
-`dubctl commands --format json` for a selected, non-shadowed `present`
-entry, then run `dubctl present --help`. If discovery is unavailable,
-continue using the direct executable; do not change the core resolver.
+The optional presentation leaf executables control OBS composition only.
+Each is independently discoverable by Dubctl and directly executable, with
+one shared user-session implementation under `~/.local/libexec/dubnium-obs-control`.
+The separate entry points support individual launcher commands without
+duplicating control logic. There is no `dubctl-present` parent executable.
+Check `dubctl commands --format json` for selected, non-shadowed
+`present camera`, `present demo`, `present presentation`, `present off`
+and `present status` paths; then check each nested command's `--help`.
+Nested command reachability requires qualification on the installed Dubctl.
+If discovery is unavailable, use the direct executables; do not change
+the core resolver.
 
 | Command (direct executable) | Scene | OBS shortcut |
 | --- | --- | --- |
-| `dubctl-present camera` | Camera | Ctrl+Alt+Shift+1 |
-| `dubctl-present demo` | Demo | Ctrl+Alt+Shift+2 |
-| `dubctl-present presentation` | Presentation | Ctrl+Alt+Shift+3 |
-| `dubctl-present off` | Off | Ctrl+Alt+Shift+4 |
-| `dubctl-present status` | Read-only collection check; program scene unknown | None |
+| `dubctl-present-camera` | Camera | Ctrl+Alt+Shift+1 |
+| `dubctl-present-demo` | Demo | Ctrl+Alt+Shift+2 |
+| `dubctl-present-presentation` | Presentation | Ctrl+Alt+Shift+3 |
+| `dubctl-present-off` | Off | Ctrl+Alt+Shift+4 |
+| `dubctl-present-status` | Read-only collection check; program scene unknown | None |
 
 With sharing and virtual camera stopped, import
 `~/.local/share/dubnium/obs/v1/scene-modes.json` in OBS using Scene
@@ -166,10 +171,10 @@ the legacy mappings. Do not apply them until qualification succeeds.
 unbind = SUPER CTRL, 1
 unbind = SUPER CTRL, 2
 unbind = SUPER CTRL, 3
-bind = SUPER CTRL, 1, exec, ~/.local/bin/dubctl-present camera
-bind = SUPER CTRL, 2, exec, ~/.local/bin/dubctl-present demo
-bind = SUPER CTRL, 3, exec, ~/.local/bin/dubctl-present presentation
-bind = SUPER CTRL, 4, exec, ~/.local/bin/dubctl-present off
+bind = SUPER CTRL, 1, exec, ~/.local/bin/dubctl-present-camera
+bind = SUPER CTRL, 2, exec, ~/.local/bin/dubctl-present-demo
+bind = SUPER CTRL, 3, exec, ~/.local/bin/dubctl-present-presentation
+bind = SUPER CTRL, 4, exec, ~/.local/bin/dubctl-present-off
 ```
 
 Off is only blank OBS program composition; it does not stop hardware

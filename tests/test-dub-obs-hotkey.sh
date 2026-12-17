@@ -2,9 +2,25 @@
 set -euo pipefail
 
 root="${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
-helper="$root/files/home/.local/bin/dub-obs-hotkey"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+
+# Reproduce the Home Manager bin/libexec layout with sandbox-safe shebangs.
+mkdir -p "$tmp/bin" "$tmp/libexec"
+install_script() {
+  local relative=$1
+  {
+    printf '#!%s\n' "$(command -v bash)"
+    tail -n +2 "$root/files/home/.local/$relative"
+  } >"$tmp/$relative"
+  chmod +x "$tmp/$relative"
+}
+install_script libexec/dubnium-obs-control
+install_script bin/dub-obs-hotkey
+for mode in camera demo presentation off status; do
+  install_script "bin/dubctl-present-$mode"
+done
+helper="$tmp/bin/dub-obs-hotkey"
 
 cat >"$tmp/hyprctl" <<'MOCKEOF'
 #!/bin/sh
@@ -23,7 +39,7 @@ printf '%s\n' "${DISPATCH_REPLY:-ok}"
 MOCKEOF
 chmod +x "$tmp/hyprctl"
 
-export PATH="$tmp:$PATH"
+export PATH="$tmp/bin:$tmp:$PATH"
 export HYPRCTL_LOG="$tmp/hyprctl.log"
 
 fail() {
@@ -34,7 +50,7 @@ fail() {
 run_helper() {
 	local action=$1
 	: >"$HYPRCTL_LOG"
-	bash "$helper" "$action" >"$tmp/stdout" 2>"$tmp/stderr"
+	"$helper" "$action" >"$tmp/stdout" 2>"$tmp/stderr"
 }
 
 assert_no_dispatch() {
@@ -98,20 +114,26 @@ fi
 assert_no_dispatch
 
 : >"$HYPRCTL_LOG"
-if bash "$helper" code-only extra >"$tmp/stdout" 2>"$tmp/stderr"; then
+if "$helper" code-only extra >"$tmp/stdout" 2>"$tmp/stderr"; then
 	fail "extra arguments must be rejected"
 fi
 assert_no_dispatch
 
-present="$root/files/home/.local/bin/dubctl-present"
 run_present() {
+  local mode=$1
+  shift
   : >"$HYPRCTL_LOG"
-  bash "$present" "$@" >"$tmp/stdout" 2>"$tmp/stderr"
+  "dubctl-present-$mode" "$@" >"$tmp/stdout" 2>"$tmp/stderr"
 }
 
 CLIENTS_JSON='[]'
-run_present --help || fail "help must be side-effect free"
-assert_no_dispatch
+for mode in camera demo presentation off status; do
+  run_present "$mode" --help || fail "$mode help must be side-effect free"
+  grep -q "Usage: dubctl-present-$mode" "$tmp/stdout" || fail "missing leaf help"
+  assert_no_dispatch
+  if run_present "$mode" extra; then fail "$mode must reject extra arguments"; fi
+  assert_no_dispatch
+done
 if run_present off; then fail "missing OBS must fail"; fi
 assert_no_dispatch
 CLIENTS_JSON='[{"address":"0x123","class":"com.obsproject.Studio","title":"OBS 32 - Profile: Test - Scenes: Legacy"}]'
@@ -155,18 +177,7 @@ if run_present off; then fail "ambiguous windows must fail"; fi
 assert_no_dispatch
 if run_present camera extra; then fail "extra argv must fail"; fi
 assert_no_dispatch
-# Exercise installed executable names with a sandbox-safe shebang.
-mkdir -p "$tmp/bin"
-for name in dubctl-present dub-obs-hotkey; do
-  {
-    printf '#!%s\n' "$(command -v bash)"
-    tail -n +2 "$root/files/home/.local/bin/$name"
-  } >"$tmp/bin/$name"
-  chmod +x "$tmp/bin/$name"
-done
-export PATH="$tmp/bin:$PATH"
-dubctl-present --help >"$tmp/stdout" || fail "installed help must succeed"
-grep -q 'Usage: dubctl-present' "$tmp/stdout" || fail "missing help"
-CLIENTS_JSON='[]'
-dub-obs-hotkey code-only || fail "installed legacy wrapper must succeed without OBS"
-printf 'dubctl-present relay tests passed\n'
+if command -v dubctl-present >/dev/null 2>&1; then
+  fail "obsolete subtree executable must not be installed"
+fi
+printf 'presentation leaf relay tests passed\n'
