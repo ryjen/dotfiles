@@ -1,0 +1,14 @@
+schemaVersion = 1
+id = "starship-config"
+kind = "starship-config"
+description = "Ensure starship config is a user-writable regular file (seed default from dotfiles when missing or HM-symlinked)"
+enabled = true
+risk = ["mutable-user-state"]
+tags = ["starship", "prompt", "workstation"]
+
+target = "$HOME/.config/starship.toml"
+source = "files/home/.config/starship.toml"
+
+[state]
+trackDesiredHash = false
+trackObservedHash = false
