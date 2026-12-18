@@ -114,6 +114,74 @@ directly outside OBS. Stop the meeting client's share before opening
 sensitive material. No automatic template migration is performed.
 The existing meeting privacy and clipboard lifecycle remains unchanged.
 
+## Four-mode presentation control
+
+The optional presentation leaf executables control OBS composition only.
+Each is independently discoverable by Dubctl and directly executable, with
+one shared user-session implementation under `~/.local/libexec/dubnium-obs-control`.
+The separate entry points support individual launcher commands without
+duplicating control logic. There is no `dubctl-present` parent executable.
+Check `dubctl commands --format json` for selected, non-shadowed
+`present camera`, `present demo`, `present presentation`, `present off`
+and `present status` paths; then check each nested command's `--help`.
+Nested command reachability requires qualification on the installed Dubctl.
+If discovery is unavailable, use the direct executables; do not change
+the core resolver.
+
+| Command (direct executable) | Scene | OBS shortcut |
+| --- | --- | --- |
+| `dubctl-present-camera` | Camera | Ctrl+Alt+Shift+1 |
+| `dubctl-present-demo` | Demo | Ctrl+Alt+Shift+2 |
+| `dubctl-present-presentation` | Presentation | Ctrl+Alt+Shift+3 |
+| `dubctl-present-off` | Off | Ctrl+Alt+Shift+4 |
+| `dubctl-present-status` | Read-only collection check; program scene unknown | None |
+
+With sharing and virtual camera stopped, import
+`~/.local/share/dubnium/obs/v1/scene-modes.json` in OBS using Scene
+Collection > Import. Select **Dubnium Presentation Modes**. This is a
+separate opt-in collection; do not replace or re-import over an existing
+collection. The original Configctl initializer and legacy shortcuts are
+unchanged. The new collection starts on Off with all capture items hidden.
+Disable Studio Mode, select Cut and Program output, disable OBS global
+audio devices, bind the camera and screen locally, and enable only the
+intended items. Group the Demo camera at its native 4:3 aspect ratio, add Image Mask/Blend
+to the group (not the shared camera), choose Alpha Mask (Color Channel),
+and select `~/.local/share/dubnium/obs/v1/masks/camera-circle-640x480.png`.
+Resize the group uniformly. This keeps the full Camera scene unfiltered. The portable collection does
+not embed a machine-local mask path or camera binding. Use synthetic
+content to verify every scene and the four hotkey assignments before
+sharing. Leave Off empty. Do not use the CLI as a privacy guarantee.
+
+The relay requires exactly one non-projector OBS control window with an
+English OBS title containing the profile label and ending in ` - Scenes: Dubnium Presentation Modes`. Other
+titles/collections are refused; use the OBS UI if running a translated
+interface or if the window title differs. Success confirms only compositor
+acknowledgement; OBS may still ignore the hotkey or change preview instead
+of program output. Status reports unknown rather than recording the last
+request. Exit 2 indicates invalid arguments; exit 1 indicates an unavailable
+or ambiguous target, incompatible collection or failed dispatch. No
+WebSocket, daemon, privilege or persistent mode state is introduced.
+
+After verifying the new collection and confirming the intended shortcuts
+are free, opt in to the following replacements in the user-owned
+`~/.config/hypr/local.conf`. Remove these local overrides to revert to
+the legacy mappings. Do not apply them until qualification succeeds.
+
+```ini
+unbind = SUPER CTRL, 1
+unbind = SUPER CTRL, 2
+unbind = SUPER CTRL, 3
+bind = SUPER CTRL, 1, exec, ~/.local/bin/dubctl-present-camera
+bind = SUPER CTRL, 2, exec, ~/.local/bin/dubctl-present-demo
+bind = SUPER CTRL, 3, exec, ~/.local/bin/dubctl-present-presentation
+bind = SUPER CTRL, 4, exec, ~/.local/bin/dubctl-present-off
+```
+
+Off is only blank OBS program composition; it does not stop hardware
+capture, mute meeting audio, close a direct share, or restore meeting
+privacy services. Verify the program output and stop sharing directly in
+the client before accessing private content.
+
 ## Ownership Boundaries
 
 - **Generated meeting fragment** (`hypr/custom.d/meeting.conf`): owned by

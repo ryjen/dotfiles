@@ -320,6 +320,7 @@
             }
             ''
               python3 ${./scripts/verify-obs-templates.py} ${self}
+              python3 ${self}/tests/test-verify-obs-templates.py
               touch "$out"
             '';
 

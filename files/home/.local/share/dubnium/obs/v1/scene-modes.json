@@ -1,0 +1,352 @@
+{
+  "current_program_scene": "Off",
+  "current_scene": "Off",
+  "groups": [],
+  "modules": {},
+  "name": "Dubnium Presentation Modes",
+  "preview_locked": false,
+  "quick_transitions": [],
+  "saved_projectors": [],
+  "scene_order": [
+    {
+      "name": "Camera"
+    },
+    {
+      "name": "Demo"
+    },
+    {
+      "name": "Presentation"
+    },
+    {
+      "name": "Off"
+    }
+  ],
+  "sources": [
+    {
+      "balance": 0.5,
+      "enabled": true,
+      "flags": 0,
+      "hotkeys": {},
+      "id": "pipewire-screen-capture-source",
+      "mixers": 0,
+      "monitoring_type": 0,
+      "muted": false,
+      "name": "Screen Capture",
+      "prev_ver": 536936450,
+      "private_settings": {},
+      "push-to-mute": false,
+      "push-to-mute-delay": 0,
+      "push-to-talk": false,
+      "push-to-talk-delay": 0,
+      "settings": {},
+      "sync": 0,
+      "uuid": "0d12c900-9af3-4f95-89ba-6ed2ea443004",
+      "versioned_id": "pipewire-screen-capture-source",
+      "volume": 1
+    },
+    {
+      "balance": 0.5,
+      "enabled": true,
+      "flags": 0,
+      "hotkeys": {},
+      "id": "v4l2_input",
+      "mixers": 0,
+      "monitoring_type": 0,
+      "muted": false,
+      "name": "Camera Overlay",
+      "prev_ver": 536936450,
+      "private_settings": {},
+      "push-to-mute": false,
+      "push-to-mute-delay": 0,
+      "push-to-talk": false,
+      "push-to-talk-delay": 0,
+      "settings": {},
+      "sync": 0,
+      "uuid": "3ba59b00-b913-4486-b46c-a10a75aa124d",
+      "versioned_id": "v4l2_input",
+      "volume": 1
+    },
+    {
+      "balance": 0.5,
+      "enabled": true,
+      "flags": 0,
+      "hotkeys": {
+        "OBSBasic.SelectScene": [
+          {
+            "alt": true,
+            "control": true,
+            "shift": true,
+            "key": "OBS_KEY_1"
+          }
+        ]
+      },
+      "id": "scene",
+      "mixers": 0,
+      "monitoring_type": 0,
+      "muted": false,
+      "name": "Camera",
+      "prev_ver": 536936450,
+      "private_settings": {},
+      "push-to-mute": false,
+      "push-to-mute-delay": 0,
+      "push-to-talk": false,
+      "push-to-talk-delay": 0,
+      "settings": {
+        "custom_size": false,
+        "id_counter": 1,
+        "items": [
+          {
+            "align": 5,
+            "bounds": {
+              "x": 1920,
+              "y": 1080
+            },
+            "bounds_align": 0,
+            "bounds_crop": false,
+            "bounds_type": 2,
+            "crop_bottom": 0,
+            "crop_left": 0,
+            "crop_right": 0,
+            "crop_top": 0,
+            "group_item_backup": false,
+            "id": 1,
+            "locked": false,
+            "name": "Camera Overlay",
+            "pos": {
+              "x": 0,
+              "y": 0
+            },
+            "private_settings": {},
+            "rot": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            },
+            "scale_filter": "disable",
+            "show_transition": {
+              "duration": 0
+            },
+            "source_uuid": "3ba59b00-b913-4486-b46c-a10a75aa124d",
+            "visible": false
+          }
+        ]
+      },
+      "sync": 0,
+      "uuid": "db780000-2026-4717-8000-000000000001",
+      "versioned_id": "scene",
+      "volume": 1
+    },
+    {
+      "balance": 0.5,
+      "enabled": true,
+      "flags": 0,
+      "hotkeys": {
+        "OBSBasic.SelectScene": [
+          {
+            "alt": true,
+            "control": true,
+            "shift": true,
+            "key": "OBS_KEY_2"
+          }
+        ]
+      },
+      "id": "scene",
+      "mixers": 0,
+      "monitoring_type": 0,
+      "muted": false,
+      "name": "Demo",
+      "prev_ver": 536936450,
+      "private_settings": {},
+      "push-to-mute": false,
+      "push-to-mute-delay": 0,
+      "push-to-talk": false,
+      "push-to-talk-delay": 0,
+      "settings": {
+        "custom_size": false,
+        "id_counter": 2,
+        "items": [
+          {
+            "align": 5,
+            "bounds": {
+              "x": 1920,
+              "y": 1080
+            },
+            "bounds_align": 0,
+            "bounds_crop": false,
+            "bounds_type": 2,
+            "crop_bottom": 0,
+            "crop_left": 0,
+            "crop_right": 0,
+            "crop_top": 0,
+            "group_item_backup": false,
+            "id": 1,
+            "locked": false,
+            "name": "Screen Capture",
+            "pos": {
+              "x": 0,
+              "y": 0
+            },
+            "private_settings": {},
+            "rot": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            },
+            "scale_filter": "disable",
+            "show_transition": {
+              "duration": 0
+            },
+            "source_uuid": "0d12c900-9af3-4f95-89ba-6ed2ea443004",
+            "visible": false
+          },
+          {
+            "align": 10,
+            "bounds": {
+              "x": 0,
+              "y": 0
+            },
+            "bounds_align": 0,
+            "bounds_crop": false,
+            "bounds_type": 0,
+            "crop_bottom": 0,
+            "crop_left": 0,
+            "crop_right": 0,
+            "crop_top": 0,
+            "group_item_backup": false,
+            "id": 2,
+            "locked": false,
+            "name": "Camera Overlay",
+            "pos": {
+              "x": 1888,
+              "y": 1048
+            },
+            "private_settings": {},
+            "rot": 0,
+            "scale": {
+              "x": 0.25,
+              "y": 0.25
+            },
+            "scale_filter": "disable",
+            "show_transition": {
+              "duration": 0
+            },
+            "source_uuid": "3ba59b00-b913-4486-b46c-a10a75aa124d",
+            "visible": false
+          }
+        ]
+      },
+      "sync": 0,
+      "uuid": "db780000-2026-4717-8000-000000000002",
+      "versioned_id": "scene",
+      "volume": 1
+    },
+    {
+      "balance": 0.5,
+      "enabled": true,
+      "flags": 0,
+      "hotkeys": {
+        "OBSBasic.SelectScene": [
+          {
+            "alt": true,
+            "control": true,
+            "shift": true,
+            "key": "OBS_KEY_3"
+          }
+        ]
+      },
+      "id": "scene",
+      "mixers": 0,
+      "monitoring_type": 0,
+      "muted": false,
+      "name": "Presentation",
+      "prev_ver": 536936450,
+      "private_settings": {},
+      "push-to-mute": false,
+      "push-to-mute-delay": 0,
+      "push-to-talk": false,
+      "push-to-talk-delay": 0,
+      "settings": {
+        "custom_size": false,
+        "id_counter": 1,
+        "items": [
+          {
+            "align": 5,
+            "bounds": {
+              "x": 1920,
+              "y": 1080
+            },
+            "bounds_align": 0,
+            "bounds_crop": false,
+            "bounds_type": 2,
+            "crop_bottom": 0,
+            "crop_left": 0,
+            "crop_right": 0,
+            "crop_top": 0,
+            "group_item_backup": false,
+            "id": 1,
+            "locked": false,
+            "name": "Screen Capture",
+            "pos": {
+              "x": 0,
+              "y": 0
+            },
+            "private_settings": {},
+            "rot": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            },
+            "scale_filter": "disable",
+            "show_transition": {
+              "duration": 0
+            },
+            "source_uuid": "0d12c900-9af3-4f95-89ba-6ed2ea443004",
+            "visible": false
+          }
+        ]
+      },
+      "sync": 0,
+      "uuid": "db780000-2026-4717-8000-000000000003",
+      "versioned_id": "scene",
+      "volume": 1
+    },
+    {
+      "balance": 0.5,
+      "enabled": true,
+      "flags": 0,
+      "hotkeys": {
+        "OBSBasic.SelectScene": [
+          {
+            "alt": true,
+            "control": true,
+            "shift": true,
+            "key": "OBS_KEY_4"
+          }
+        ]
+      },
+      "id": "scene",
+      "mixers": 0,
+      "monitoring_type": 0,
+      "muted": false,
+      "name": "Off",
+      "prev_ver": 536936450,
+      "private_settings": {},
+      "push-to-mute": false,
+      "push-to-mute-delay": 0,
+      "push-to-talk": false,
+      "push-to-talk-delay": 0,
+      "settings": {
+        "custom_size": false,
+        "id_counter": 0,
+        "items": []
+      },
+      "sync": 0,
+      "uuid": "db780000-2026-4717-8000-000000000004",
+      "versioned_id": "scene",
+      "volume": 1
+    }
+  ],
+  "transitions": [],
+  "current_transition": "Cut",
+  "transition_duration": 0
+}

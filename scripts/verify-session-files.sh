@@ -278,6 +278,14 @@ check_exists files/home/.local/share/dubnium/obs/v1/scene-collection.json
 # --- OBS helpers ---
 printf -- '\n--- OBS helpers ---\n'
 check_exists files/home/.local/bin/dub-obs-hotkey
+check_exists files/home/.local/bin/dubctl-present-camera
+check_exists files/home/.local/bin/dubctl-present-demo
+check_exists files/home/.local/bin/dubctl-present-presentation
+check_exists files/home/.local/bin/dubctl-present-off
+check_exists files/home/.local/bin/dubctl-present-status
+check_exists files/home/.local/libexec/dubnium-obs-control
+check_not_exists files/home/.local/bin/dubctl-present
+check_exists files/home/.local/share/dubnium/obs/v1/scene-modes.json
 
 # --- Contracts ---
 printf -- '\n--- Contracts ---\n'
@@ -317,6 +325,11 @@ for script in \
 	dub-launch \
 	dub-meeting-session \
 	dub-obs-hotkey \
+	dubctl-present-camera \
+	dubctl-present-demo \
+	dubctl-present-presentation \
+	dubctl-present-off \
+	dubctl-present-status \
 	dub-screenshot \
 	dub-session-doctor \
 	dub-session-reset \
