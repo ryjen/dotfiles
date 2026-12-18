@@ -134,6 +134,7 @@
     },
     "custom/torrents": {
         "exec": "~/.config/waybar/scripts/torrents",
+        "exec-if": "systemctl is-active --quiet transmission.service",
         "interval": 15,
         "return-type": "json",
         "format": "{}",
