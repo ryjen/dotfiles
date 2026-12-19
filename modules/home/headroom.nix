@@ -128,6 +128,11 @@ in
             "HEADROOM_REGION=ca-central-1"
             "HEADROOM_REQUEST_TIMEOUT=300"
             "HEADROOM_MODE=token"
+            # Learned output verbosity from `headroom learn --verbosity --apply`.
+            # Shaping is off by default in headroom; this turns it on and the
+            # proxy applies the learned level (or 2 when nothing is learned
+            # yet) while HEADROOM_VERBOSITY_LEVEL is unset.
+            "HEADROOM_OUTPUT_SHAPER=1"
             "HEADROOM_CODE_AWARE_ENABLED=1"
             "HEADROOM_SUBSCRIPTION_POLL_INTERVAL=300"
             "HEADROOM_COMPRESSION_MAX_WORKERS=4"
