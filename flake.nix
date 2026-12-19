@@ -470,13 +470,59 @@
           buildInputs = enabledPackages;
         };
 
-      packages.${system} = {
-        hermes-agent = hermes-agent.packages.${system}.default;
-        calathea = calathea.packages.${system}.default;
-        git-autocommit = git-autocommit.packages.${system}.default;
-        tidyfs = tidyfs.packages.${system}.default;
-        openwork = pkgs.callPackage ./packages/openwork.nix { };
-      };
+      packages.${system} =
+        let
+          # hermes-agent >= 2819be45 (nix/pm-packages.nix) carries a
+          # patchelf 0.19.2 workaround (NixOS/patchelf commit 59acc3d9).
+          # The patch targets patchelf >= 0.18 source and fails to apply to
+          # nixpkgs-26.05's patchelf 0.15.2, which is also unaffected; skip it.
+          # nixos-26.05 fetchPnpmDeps also calls `pnpm.override` for pnpm >= 11,
+          # which the pm derivation lacks; keep `.override` across `//`.
+          makeOverridablePnpm =
+            pnpm:
+            pnpm
+            // {
+              override =
+                args:
+                let
+                  overrides = if builtins.isFunction args then args pnpm else args;
+                in
+                makeOverridablePnpm (pnpm // overrides);
+            };
+          hermesAgentPackage =
+            let
+              raw = hermes-agent.packages.${system}.default;
+              pmPackages =
+                if builtins.pathExists "${hermes-agent}/nix/pm-packages.nix"
+                  && !(pkgs.lib.versionAtLeast pkgs.patchelf.version "0.18")
+                then
+                  let
+                    rawPmPackages = pkgs.lib.filterAttrs (_: pkgs.lib.isDerivation) (
+                      pkgs.callPackage "${hermes-agent}/nix/pm-packages.nix" {
+                        patchelf = pkgs.patchelf // {
+                          overrideAttrs = _: pkgs.patchelf;
+                        };
+                      }
+                    );
+                  in
+                  rawPmPackages // {
+                    pnpm = makeOverridablePnpm rawPmPackages.pnpm;
+                  }
+                else
+                  null;
+            in
+            if pmPackages != null && raw ? override then
+              raw.override { inherit pmPackages; }
+            else
+              raw;
+        in
+        {
+          hermes-agent = hermesAgentPackage;
+          calathea = calathea.packages.${system}.default;
+          git-autocommit = git-autocommit.packages.${system}.default;
+          tidyfs = tidyfs.packages.${system}.default;
+          openwork = pkgs.callPackage ./packages/openwork.nix { };
+        };
 
       nixosConfigurations.nixos = mkNixosConfig ./home/ryjen/home.nix [ ];
       nixosConfigurations.verify = mkNixosConfig ./home/ryjen/verify-home.nix [
