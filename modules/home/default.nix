@@ -49,6 +49,7 @@
     ./pip.nix
     ./playwright.nix
     ./session.nix
+    ./ssh.nix
     ./starship.nix
     ./steam.nix
     ./taskwarrior.nix
