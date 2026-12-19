@@ -284,7 +284,15 @@
             '';
 
         configctl-contracts =
-          pkgs.runCommand "configctl-contracts" { nativeBuildInputs = [ pkgs.python3 pkgs.gawk pkgs.gnugrep pkgs.coreutils ]; }
+          pkgs.runCommand "configctl-contracts"
+            {
+              nativeBuildInputs = [
+                pkgs.python3
+                pkgs.gawk
+                pkgs.gnugrep
+                pkgs.coreutils
+              ];
+            }
             ''
               export PYTHONDONTWRITEBYTECODE=1
               cd ${self}
@@ -493,7 +501,8 @@
             let
               raw = hermes-agent.packages.${system}.default;
               pmPackages =
-                if builtins.pathExists "${hermes-agent}/nix/pm-packages.nix"
+                if
+                  builtins.pathExists "${hermes-agent}/nix/pm-packages.nix"
                   && !(pkgs.lib.versionAtLeast pkgs.patchelf.version "0.18")
                 then
                   let
@@ -505,16 +514,14 @@
                       }
                     );
                   in
-                  rawPmPackages // {
+                  rawPmPackages
+                  // {
                     pnpm = makeOverridablePnpm rawPmPackages.pnpm;
                   }
                 else
                   null;
             in
-            if pmPackages != null && raw ? override then
-              raw.override { inherit pmPackages; }
-            else
-              raw;
+            if pmPackages != null && raw ? override then raw.override { inherit pmPackages; } else raw;
         in
         {
           hermes-agent = hermesAgentPackage;
