@@ -95,6 +95,6 @@
     # Headroom proxy forwards to the Dubnium supervisor gateway published via
     # Tailscale Serve. OpenCode (and other AI clients) reach Headroom at the
     # local proxy on 127.0.0.1:8787; this is the upstream it forwards to.
-    headroom.proxy.upstreamUrl = "https://sage.tail4d84c.ts.net/v1";
+    headroom.proxy.upstreamUrl = "https://supervisor.tail4d84c.ts.net/v1";
   };
 }

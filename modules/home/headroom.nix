@@ -104,7 +104,7 @@ in
           Type = "simple";
           ExecStart =
             "${cfg.proxy.package} --host ${cfg.proxy.host} --port ${toString cfg.proxy.port}"
-            + " --backend litellm-opencode"
+            + " --backend litellm-openai"
             # Settings with no environment variable. These were previously
             # expressed as HEADROOM_* variables that headroom 0.31 never
             # reads, so they were silently inert.
@@ -117,8 +117,13 @@ in
           Environment = [
             "PATH=%h/.local/bin:%h/.local/share/pip/bin:%h/.venv/bin"
             "LD_LIBRARY_PATH=${lib.makeLibraryPath [ pkgs.stdenv.cc.cc.lib ]}"
-            "HEADROOM_BACKEND=litellm-opencode"
-            "HEADROOM_ANYLLM_PROVIDER=opencode"
+            "HEADROOM_BACKEND=litellm-openai"
+            "HEADROOM_ANYLLM_PROVIDER=openai"
+            # Chat completions are forwarded to the local supervisor runtime
+            # (OpenAI-compatible, :8000) by litellm. The TARGET URL above is
+            # used for passthrough/responses routes only.
+            "OPENAI_BASE_URL=http://127.0.0.1:8000/v1"
+            "OPENAI_API_KEY=not-needed"
             # Upstream routing. headroom reads the unprefixed TARGET names;
             # HEADROOM_{ANTHROPIC,OPENAI}_API_URL appear nowhere in the
             # package, so the proxy silently fell back to the public
