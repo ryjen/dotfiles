@@ -157,6 +157,23 @@ _: {
   # dotfiles.openWebui.openaiApiBaseUrl = "http://127.0.0.1:8080";
   # dotfiles.openWebui.openaiApiKey = "***";
   # dotfiles.openWebui.environmentFile = null; # optional runtime secrets/overrides
+  # dotfiles.openWebui.extraEnvironment = { };
+
+  # Desktop Commander remote user service (Projects-only, non-root).
+  # dotfiles.desktopCommander.enable = true;
+  # dotfiles.desktopCommander.package = "<pinned-version>";
+  # dotfiles.desktopCommander.migrationScript = null;
+  # dotfiles.desktopCommander.extraPackages = [ ];
+  # dotfiles.desktopCommander.repoExecutionSocketPath = null;
+  # dotfiles.desktopCommander.projectRoot = "${config.home.homeDirectory}/Projects";
+  # dotfiles.desktopCommander.stateRoot = "${config.home.homeDirectory}/.local/state/dubnium/desktop-commander";
+  # dotfiles.desktopCommander.npmPrefix = "${config.home.homeDirectory}/.local/share/npm";
+  # dotfiles.desktopCommander.sshKeyComment = "desktop-commander@dubnium-temp";
+  # dotfiles.desktopCommander.cpus = 2;
+  # dotfiles.desktopCommander.memory = "2g";
+  # dotfiles.desktopCommander.pidsLimit = 256;
+  # dotfiles.desktopCommander.tmpfsSize = "256m";
+  # dotfiles.desktopCommander.restartSec = "5s";
 
   # Current grouped/profile selections. These remain listed until migrated to
   # stable tool, feature, desktop, service, or integration namespaces.
