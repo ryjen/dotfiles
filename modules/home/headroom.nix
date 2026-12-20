@@ -33,7 +33,7 @@ in
       upstreamUrl = lib.mkOption {
         type = lib.types.str;
         default = "http://127.0.0.1:8080/v1";
-        example = "https://supervisor.tail4d84c.ts.net/v1";
+        example = "https://sage.tail4d84c.ts.net/v1";
         description = ''
           OpenAI/Anthropic-compatible upstream the Headroom proxy forwards to.
 

@@ -44,6 +44,7 @@
     ./office.nix
     ./opencode.nix
     ./openwork.nix
+    ./open-webui.nix
     ./pass.nix
     ./pinentry.nix
     ./pip.nix

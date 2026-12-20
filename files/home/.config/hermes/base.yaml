@@ -1,16 +1,16 @@
 model:
   provider: llm-local
-  default: supervisor
+  default: apex
   base_url: http://127.0.0.1:8080/v1
 
 providers:
   llm-local:
     name: Dubnium Supervisor Gateway
     base_url: http://127.0.0.1:8080/v1
-    default_model: supervisor
+    default_model: apex
     transport: chat_completions
     models:
-      supervisor:
+      apex:
         context_length: 65536
 
 agent:

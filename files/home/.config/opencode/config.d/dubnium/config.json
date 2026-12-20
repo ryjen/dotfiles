@@ -1,28 +1,46 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  "instructions": [
+    "/home/ryjen/.config/opencode/micrantha-bootstrap.md"
+  ],
   "provider": {
     "dubnium": {
       "npm": "@core/opencode-ai",
-      "name": "openai-completions",
+      "name": "SAGE",
+      "description": "Supervisory Agent Gateway Engine (SAGE) local OpenAI-compatible provider",
       "options": {
         "baseURL": "http://127.0.0.1:8787/v1",
-        "apiKey": "none",
-        "models": {
-          "supervisor": {
-            "name": "supervisor",
-            "reasoning": false,
-            "input": ["text"],
-            "output": ["text"],
-            "cost": {
-              "input": 0,
-              "output": 0,
-              "cacheRead": 0,
-              "cacheWrite": 0
-            }
+        "apiKey": "none"
+      },
+      "models": {
+        "apex": {
+          "name": "apex",
+          "reasoning": false,
+          "input": [
+            "text"
+          ],
+          "output": [
+            "text"
+          ],
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
           }
         }
       }
     }
   },
-  "model": "dubnium/supervisor"
+  "lsp": {
+    "nil": {
+      "command": [
+        "nil"
+      ],
+      "extensions": [
+        ".nix"
+      ]
+    }
+  },
+  "model": "dubnium/apex"
 }

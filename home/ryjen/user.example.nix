@@ -146,6 +146,18 @@ _: {
   # dotfiles.headroom.mcp.enable = false;
   # dotfiles.headroom.mcp.package = "${config.home.homeDirectory}/.local/libexec/headroom-mcp";
 
+  # Open WebUI (rootless Podman user service). The runtime data lives in the
+  # named volume by default; keep it persistent across container/image updates.
+  # dotfiles.openWebui.enable = true;
+  # dotfiles.openWebui.image = "ghcr.io/open-webui/open-webui:main";
+  # dotfiles.openWebui.host = "127.0.0.1";
+  # dotfiles.openWebui.port = 8888;
+  # dotfiles.openWebui.dataVolume = "open-webui-data";
+  # dotfiles.openWebui.webuiUrl = "https://callisia.tail4d84c.ts.net";
+  # dotfiles.openWebui.openaiApiBaseUrl = "http://127.0.0.1:8080";
+  # dotfiles.openWebui.openaiApiKey = "***";
+  # dotfiles.openWebui.environmentFile = null; # optional runtime secrets/overrides
+
   # Current grouped/profile selections. These remain listed until migrated to
   # stable tool, feature, desktop, service, or integration namespaces.
   # dotfiles.profiles.android.enable = false;
