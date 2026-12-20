@@ -217,7 +217,7 @@ in
         message = "dotfiles.desktopCommander requires Linux.";
       }
       {
-        assertion = cfg.user != "root" && userUid != 0;
+        assertion = user != "root" && userUid != 0;
         message = "dotfiles.desktopCommander must not run as root.";
       }
       {
