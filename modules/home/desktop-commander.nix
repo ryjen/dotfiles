@@ -261,18 +261,15 @@ in
     '';
 
     systemd.user.services.desktop-commander-ssh-agent = {
-      description = "Desktop Commander dedicated SSH agent";
-      wantedBy = [ "default.target" ];
+      Unit = {
+        Description = "Desktop Commander dedicated SSH agent";
+      };
 
-      serviceConfig = {
-        Type = "simple";
+      Service = {
         ExecStartPre = setupAgentKey;
         ExecStart = "${pkgs.openssh}/bin/ssh-agent -D -a ${lib.escapeShellArg sshAgentSocket}";
         ExecStartPost = addAgentKey;
-        path = [
-          pkgs.coreutils
-          pkgs.openssh
-        ];
+        Environment = [ "PATH=${lib.makeBinPath [ pkgs.coreutils pkgs.openssh ]}" ];
         RuntimeDirectory = "desktop-commander-ssh-agent";
         RuntimeDirectoryMode = "0700";
         RuntimeDirectoryPreserve = "yes";
@@ -299,41 +296,43 @@ in
         Restart = "on-failure";
         RestartSec = "5s";
       };
+
+      Install.WantedBy = [ "default.target" ];
     };
 
     systemd.user.services.desktop-commander = {
-      description = "Desktop Commander remote user service";
-      after = [
-        "network-online.target"
-        "desktop-commander-ssh-agent.service"
-      ]
-      ++ lib.optional (cfg.repoExecutionSocketPath != null) "dubnium-repo-execution.socket";
-      wants = [
-        "network-online.target"
-        "desktop-commander-ssh-agent.service"
-      ]
-      ++ lib.optional (cfg.repoExecutionSocketPath != null) "dubnium-repo-execution.socket";
-      wantedBy = [ "default.target" ];
-      environment = {
-        PATH = servicePath;
-        HOME = home;
-        SHELL = "${pkgs.bashInteractive}/bin/bash";
-        DUBNIUM_DESKTOP_COMMANDER_MANAGED_PATH = "1";
-        XDG_CONFIG_HOME = serviceConfigRoot;
-        XDG_RUNTIME_DIR = "/run/desktop-commander";
-        TMPDIR = "/tmp";
-        GOCACHE = "/tmp/go-cache";
-        GOMODCACHE = "/tmp/go-mod-cache";
-        GOTMPDIR = "${runtimeRoot}/go-tmp";
-        GIT_SSH_COMMAND = "ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=${sshKnownHosts}";
-        SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
-        NODE_EXTRA_CA_CERTS = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
-        SSH_AUTH_SOCK = serviceAgentSocket;
+      Unit = {
+        Description = "Desktop Commander remote user service";
+        After = [
+          "network-online.target"
+          "desktop-commander-ssh-agent.service"
+        ]
+        ++ lib.optional (cfg.repoExecutionSocketPath != null) "dubnium-repo-execution.socket";
+        Wants = [
+          "network-online.target"
+          "desktop-commander-ssh-agent.service"
+        ]
+        ++ lib.optional (cfg.repoExecutionSocketPath != null) "dubnium-repo-execution.socket";
       };
 
-      preStart = validatePaths;
-
-      serviceConfig = {
+      Service = {
+        ExecStartPre = validatePaths;
+        Environment = [
+          "PATH=${servicePath}"
+          "HOME=${home}"
+          "SHELL=${pkgs.bashInteractive}/bin/bash"
+          "DUBNIUM_DESKTOP_COMMANDER_MANAGED_PATH=1"
+          "XDG_CONFIG_HOME=${serviceConfigRoot}"
+          "XDG_RUNTIME_DIR=/run/desktop-commander"
+          "TMPDIR=/tmp"
+          "GOCACHE=/tmp/go-cache"
+          "GOMODCACHE=/tmp/go-mod-cache"
+          "GOTMPDIR=${runtimeRoot}/go-tmp"
+          "GIT_SSH_COMMAND=ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=${sshKnownHosts}"
+          "SSL_CERT_FILE=${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt"
+          "NODE_EXTRA_CA_CERTS=${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt"
+          "SSH_AUTH_SOCK=${serviceAgentSocket}"
+        ];
         Type = "simple";
         ExecStart = "${cfg.package}/bin/desktop-commander remote";
         Restart = "on-failure";
@@ -394,6 +393,8 @@ in
         CPUWeight = "1000";
         IOWeight = "1000";
       };
+
+      Install.WantedBy = [ "default.target" ];
     };
   };
 }
