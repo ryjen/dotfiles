@@ -26,11 +26,9 @@ let
       -e WHISPER_MODEL_DIR=/app/backend/data/cache/whisper/models \
       -e WHISPER_MODEL=base \
       -e OLLAMA_BASE_URL=disabled \
-      -e USE_CUDA_DOCKER=false \
+      -e USE_CUDA_DOCKER=true \
       -e USE_OLLAMA_DOCKER=false \
-      -e USE_SLIM_DOCKER=false \
-      -e USE_RERANKING_MODEL_DOCKER= \
-      -e RAG_RERANKING_MODEL= \
+      -e USE_SLIM_DOCKER=true \
       -e TIKTOKEN_CACHE_DIR=/app/backend/data/cache/tiktoken \
       -e TIKTOKEN_ENCODING_NAME=cl100k_base \
       -e UV_LINK_MODE=copy \
@@ -39,7 +37,17 @@ let
       -e WEBUI_SECRET_KEY= \
       -e SCARF_NO_ANALYTICS=true \
       -e DO_NOT_TRACK=true \
-      -e AUXILIARY_EMBEDDING_MODEL=TaylorAI/bge-micro-v2${lib.optionalString (cfg.webuiUrl != null) " \\\n      -e WEBUI_URL=${lib.escapeShellArg cfg.webuiUrl}"}${lib.concatStrings (lib.mapAttrsToList (name: value: " \\\n      -e ${name}=${lib.escapeShellArg value}") cfg.extraEnvironment)} \
+      -e AUXILIARY_EMBEDDING_MODEL=TaylorAI/bge-micro-v2${
+        lib.optionalString (
+          cfg.webuiUrl != null
+        ) " \\\n      -e WEBUI_URL=${lib.escapeShellArg cfg.webuiUrl}"
+      }${
+        lib.concatStrings (
+          lib.mapAttrsToList (
+            name: value: " \\\n      -e ${name}=${lib.escapeShellArg value}"
+          ) cfg.extraEnvironment
+        )
+      } \
       ${lib.escapeShellArg cfg.image}
   '';
 in
