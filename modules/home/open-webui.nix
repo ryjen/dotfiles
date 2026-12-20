@@ -88,13 +88,13 @@ in
 
     openaiApiBaseUrl = lib.mkOption {
       type = lib.types.str;
-      default = "http://127.0.0.1:8080";
+      default = "https://sage.tail4d84c.ts.net";
       description = "OpenAI-compatible backend base URL.";
     };
 
     openaiApiKey = lib.mkOption {
       type = lib.types.str;
-      default = "***";
+      default = "sage";
       description = "API key sent to the backend (use a non-secret placeholder for local trusted gateways).";
     };
 
