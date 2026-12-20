@@ -12,6 +12,7 @@
     ./byobu.nix
     ./cloud.nix
     ./common.nix
+    ./desktop-commander.nix
     ./configctl.nix
     ./cowsay.nix
     ./codex-app-server.nix
