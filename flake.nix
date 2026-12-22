@@ -60,15 +60,23 @@
         inherit system;
         config.allowUnfree = true;
       };
+      # Home Manager must use the same pnpm-compatible package as the flake.
+      homeHermes = hermes-agent // {
+        packages = hermes-agent.packages // {
+          ${system} = hermes-agent.packages.${system} // {
+            default = self.packages.${system}.hermes-agent;
+          };
+        };
+      };
       mkHomeConfig =
         profileModule:
         home-manager.lib.homeManagerConfiguration {
           inherit pkgs;
           extraSpecialArgs = {
+            hermes-agent = homeHermes;
             inherit
               self
               username
-              hermes-agent
               antigravity-nix
               git-autocommit
               repora
@@ -102,10 +110,10 @@
                 useGlobalPkgs = true;
                 useUserPackages = true;
                 extraSpecialArgs = {
+                  hermes-agent = homeHermes;
                   inherit
                     self
                     username
-                    hermes-agent
                     antigravity-nix
                     git-autocommit
                     repora
@@ -578,9 +586,9 @@
             useGlobalPkgs = true;
             useUserPackages = true;
             extraSpecialArgs = {
+              hermes-agent = homeHermes;
               inherit
                 self
-                hermes-agent
                 antigravity-nix
                 git-autocommit
                 repora
