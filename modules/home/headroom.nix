@@ -119,10 +119,9 @@ in
             "LD_LIBRARY_PATH=${lib.makeLibraryPath [ pkgs.stdenv.cc.cc.lib ]}"
             "HEADROOM_BACKEND=litellm-openai"
             "HEADROOM_ANYLLM_PROVIDER=openai"
-            # Chat completions are forwarded to the local supervisor runtime
-            # (OpenAI-compatible, :8000) by litellm. The TARGET URL above is
-            # used for passthrough/responses routes only.
-            "OPENAI_BASE_URL=http://127.0.0.1:8000/v1"
+            # LiteLLM reads OPENAI_BASE_URL for chat completions. Keep it on
+            # the same configured Supervisor Gateway as passthrough requests.
+            "OPENAI_BASE_URL=${cfg.proxy.upstreamUrl}"
             "OPENAI_API_KEY=not-needed"
             # Upstream routing. headroom reads the unprefixed TARGET names;
             # HEADROOM_{ANTHROPIC,OPENAI}_API_URL appear nowhere in the
