@@ -46,6 +46,7 @@ SUPPORTED_ACTIVE_KINDS = {
     "npm-globals",
     "pip-globals",
     "skill-deployment",
+    "starship-config",
     "task-config",
     "obs-presentation",
     "uv-tools",
@@ -132,6 +133,33 @@ def validate_common(path: Path, contract: dict[str, Any], seen_ids: set[str]) ->
         )
 
     return contract_id, kind, enabled
+
+
+def validate_starship(path: Path, contract: dict[str, Any]) -> None:
+    source = "files/home/.config/starship.toml"
+    expected = {
+        "id": "starship-config",
+        "kind": "starship-config",
+        "risk": ["mutable-user-state"],
+        "target": "$HOME/.config/starship.toml",
+        "source": source,
+    }
+    if path != INIT_DIR / "starship-config.toml" or set(contract) - {
+        *expected, "schemaVersion", "enabled", "description", "tags", "state"
+    }:
+        fail(f"{path}: unexpected Starship contract path or fields")
+    for key, value in expected.items():
+        if contract.get(key) != value:
+            fail(f"{path}: Starship {key} must be {value!r}")
+    state = require_type(contract, path, "state", dict)
+    if set(state) != {"trackDesiredHash", "trackObservedHash"} or any(
+        flag is not False for flag in state.values()
+    ):
+        fail(f"{path}: mutable Starship state must disable both hash trackers")
+    seed = ROOT / source
+    if seed.resolve() != seed or not seed.is_file():
+        fail(f"{path}: expected a regular Starship seed file at {seed}")
+    tomllib.loads(seed.read_text(encoding="utf-8"))
 
 
 def validate_package_globals(
@@ -445,6 +473,8 @@ def main() -> int:
             validate_uv_tools(path, contract)
         elif kind == "skill-deployment":
             validate_skill_deployment(path, contract)
+        elif kind == "starship-config":
+            validate_starship(path, contract)
         elif kind == "task-config":
             validate_task_config(path, contract)
         elif kind == "obs-presentation":
