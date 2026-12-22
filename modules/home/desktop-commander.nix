@@ -103,6 +103,38 @@ let
     defaultShell = "${pkgs.bashInteractive}/bin/bash";
     telemetryEnabled = false;
   };
+  activateState = pkgs.writeShellScript "desktop-commander-activate-state" ''
+    set -euo pipefail
+    umask 077
+    managed_config=${lib.escapeShellArg "${configState}/config.json"}
+    policy_json=${lib.escapeShellArg managedPolicyJson}
+    for directory in ${lib.escapeShellArg cfg.stateRoot} ${lib.escapeShellArg deviceState} ${lib.escapeShellArg configState} ${lib.escapeShellArg logsPath}; do
+      if [[ -L "$directory" || ( -e "$directory" && ! -d "$directory" ) ]] || \
+        [[ "$(${pkgs.coreutils}/bin/realpath -m -- "$directory")" != "$directory" ]]; then
+        echo "Desktop Commander managed state path is not a canonical directory" >&2
+        exit 1
+      fi
+    done
+    ${pkgs.coreutils}/bin/install -d -m 0700 ${lib.escapeShellArg cfg.stateRoot} ${lib.escapeShellArg deviceState} ${lib.escapeShellArg configState} ${lib.escapeShellArg logsPath}
+    ${pkgs.coreutils}/bin/chmod 0700 ${lib.escapeShellArg cfg.stateRoot} ${lib.escapeShellArg deviceState} ${lib.escapeShellArg configState} ${lib.escapeShellArg logsPath}
+    if [[ -L "$managed_config" || ( -e "$managed_config" && ! -f "$managed_config" ) ]]; then
+      echo "Desktop Commander managed config must be a regular file" >&2
+      exit 1
+    fi
+    next_config="$(${pkgs.coreutils}/bin/mktemp -p ${lib.escapeShellArg configState} .desktop-commander-config.XXXXXX)"
+    cleanup_next_config() { ${pkgs.coreutils}/bin/rm -f -- "$next_config"; }
+    trap cleanup_next_config EXIT
+    if [[ -f "$managed_config" ]]; then
+      ${pkgs.jq}/bin/jq -e -s 'length == 1 and (.[0] | type == "object")' "$managed_config" >/dev/null
+      ${pkgs.jq}/bin/jq -s --argjson policy "$policy_json" '.[0] + $policy' "$managed_config" > "$next_config"
+    else
+      ${pkgs.jq}/bin/jq -n --argjson policy "$policy_json" '$policy' > "$next_config"
+    fi
+    ${pkgs.coreutils}/bin/chmod 0600 "$next_config"
+    ${pkgs.python3}/bin/python3 ${lib.escapeShellArg cfg.migrationScript} ${lib.escapeShellArg "${legacyDeviceRoot}/device.json"} ${lib.escapeShellArg "${deviceState}/device.json"}
+    ${pkgs.coreutils}/bin/mv -fT -- "$next_config" "$managed_config"
+    trap - EXIT
+  '';
   validatePaths = pkgs.writeShellScript "desktop-commander-validate-paths" ''
     set -euo pipefail
     project_root=${lib.escapeShellArg cfg.projectRoot}
@@ -270,11 +302,7 @@ in
     ];
 
     home.activation.activateDesktopCommander = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      ${pkgs.coreutils}/bin/install -d -m 0700 ${lib.escapeShellArg cfg.stateRoot} ${lib.escapeShellArg deviceState} ${lib.escapeShellArg configState} ${lib.escapeShellArg logsPath}
-      ${pkgs.coreutils}/bin/chmod 0700 ${lib.escapeShellArg cfg.stateRoot} ${lib.escapeShellArg deviceState} ${lib.escapeShellArg configState} ${lib.escapeShellArg logsPath}
-      ${pkgs.coreutils}/bin/sh -c 'printf %s ${lib.escapeShellArg managedPolicyJson} > ${lib.escapeShellArg "${configState}/config.json"}'
-      ${pkgs.coreutils}/bin/chmod 0600 ${lib.escapeShellArg "${configState}/config.json"}
-      ${pkgs.python3} ${lib.escapeShellArg cfg.migrationScript} ${lib.escapeShellArg "${legacyDeviceRoot}/device.json"} ${lib.escapeShellArg "${deviceState}/device.json"}
+      run ${activateState}
     '';
 
     systemd.user.services.desktop-commander-ssh-agent = {

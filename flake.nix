@@ -366,6 +366,10 @@
           inherit pkgs home-manager self;
         };
 
+        desktop-commander-activation = import ./checks/desktop-commander-activation.nix {
+          inherit pkgs home-manager;
+        };
+
         meeting-option-ownership = import ./checks/meeting-ownership.nix {
           inherit pkgs home-manager self;
         };
