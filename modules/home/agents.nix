@@ -1,4 +1,4 @@
-{
+args@{
   antigravity-nix,
   hermes-agent,
   lib,
@@ -8,7 +8,9 @@
 }:
 let
   system = pkgs.stdenv.hostPlatform.system;
-  hermesPackage = hermes-agent.packages.${system}.default;
+  # Use the flake's pnpm and patchelf fixes. Standalone imports may lack self.
+  hermesPackage =
+    args.self.packages.${system}.hermes-agent or hermes-agent.packages.${system}.default;
   antigravityPackage = antigravity-nix.packages.${system}.google-antigravity-cli;
   cfg = config.dotfiles.agents;
 in
