@@ -72,6 +72,29 @@ class ConfigctlObsContractVerifierTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(message, result.stderr)
 
+    def test_starship_seed_and_mutable_state(self) -> None:
+        manifest = Path("contracts/configctl/init/starship-config.toml")
+        seed = Path("files/home/.config/starship.toml")
+        target = self.root / manifest
+        original = (ROOT / manifest).read_text(encoding="utf-8")
+        target.write_text(original, encoding="utf-8")
+        self.assert_contract_rejected("regular Starship seed")
+        (self.root / seed).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / seed, self.root / seed)
+        result = self.verify()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for old, new, message in (
+            ("$HOME/.config/starship.toml", "$HOME/.profile", "Starship target"),
+            (str(seed), "../other.toml", "Starship source"),
+            ("mutable-user-state", "network", "Starship risk"),
+            ("trackDesiredHash = false", "trackDesiredHash = true", "hash trackers"),
+            ("trackObservedHash = false", "trackObservedHash = 0", "hash trackers"),
+        ):
+            with self.subTest(field=old):
+                self.assertIn(old, original)
+                target.write_text(original.replace(old, new), encoding="utf-8")
+                self.assert_contract_rejected(message)
+
     def test_accepts_reviewed_executor_contract(self) -> None:
         result = self.verify()
         self.assertEqual(result.returncode, 0, result.stderr)
