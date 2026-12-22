@@ -34,9 +34,11 @@ let
         pkgs.findutils
         pkgs.gawk
         pkgs.git
+        pkgs.gh
         pkgs.gnugrep
         pkgs.gnused
         pkgs.jq
+        pkgs.nix
         pkgs.openssh
         pkgs.systemd
         pkgs.go_1_25
@@ -44,7 +46,7 @@ let
       ]
       ++ cfg.extraPackages
     )
-    + ":$home/.nix-profile/bin:$home/.local/bin:/etc/profiles/per-user/${user}/bin:${cfg.npmPrefix}/bin:/run/current-system/sw/bin";
+    + ":${home}/.nix-profile/bin:${home}/.local/bin:/etc/profiles/per-user/${user}/bin:${cfg.npmPrefix}/bin:/run/current-system/sw/bin";
   blockedCommands = [
     "mkfs"
     "format"
