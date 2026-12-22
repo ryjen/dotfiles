@@ -42,6 +42,21 @@ let
         pkgs.openssh
         pkgs.systemd
         pkgs.go_1_25
+        pkgs.cargo
+        pkgs.cosign
+        pkgs.curl
+        pkgs.fd
+        pkgs.file
+        pkgs.gcc
+        pkgs.glab
+        pkgs.gnumake
+        pkgs.nodejs
+        pkgs.openssl
+        pkgs.pkg-config
+        pkgs.ripgrep
+        pkgs.rustc
+        pkgs.tree
+        pkgs.yq-go
         pythonWithPytest
       ]
       ++ cfg.extraPackages
