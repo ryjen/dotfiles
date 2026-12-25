@@ -104,15 +104,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1792367156,
-        "narHash": "sha256-S6kCaEz1jBuB5/1LjYWstgaT1pJH5WvUU4GgwH9es/o=",
+        "lastModified": 1798162177,
+        "narHash": "sha256-zBuAj2J56Qn+jCwJ6tUSUx881rvM4P8MdMmpBcnaC4o=",
         "owner": "ryjen",
         "repo": "git-autocommit",
-        "rev": "4a6590e2d9e08d82dd8530056c5218da9e2bb277",
+        "rev": "1712e5a7d36ecca4fbc6614b3964dc2b014e943c",
         "type": "github"
       },
       "original": {
         "owner": "ryjen",
+        "ref": "v0.3.3",
         "repo": "git-autocommit",
         "type": "github"
       }
