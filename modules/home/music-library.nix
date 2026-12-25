@@ -10,7 +10,6 @@ let
   machineProfile = config.dotfiles.host.name;
   machineProfileName = if machineProfile == null then "unconfigured" else machineProfile;
   playlistDirectory = "${config.xdg.dataHome}/mpd/playlists";
-  rmpcConfig = builtins.readFile ../../files/home/.config/rmpc/base.ron;
   mpdCustomProfilesRoot = ../../files/home/.config/mpd/custom.d;
   mpdCustomProfile = mpdCustomProfilesRoot + "/${machineProfileName}";
   hasMpdCustomProfile = machineProfile != null && builtins.pathExists mpdCustomProfile;
@@ -26,7 +25,10 @@ in
       }
     ];
 
-    home.packages = [ pkgs.mpc ];
+    home.packages = with pkgs; [
+      mpc
+      euphonica
+    ];
 
     services.mpd = {
       enable = true;
@@ -98,9 +100,21 @@ in
       };
     };
 
-    programs.rmpc = {
-      enable = true;
-      config = rmpcConfig;
+    # MPD remains the persistent player; Euphonica is an on-demand client.
+    # Keep mpd-mpris as the existing MPRIS owner for MPD.
+    dconf.settings = {
+      "io/github/htkhiem/Euphonica/client" = {
+        mpd-host = "127.0.0.1";
+        mpd-port = lib.hm.gvariant.mkUint32 6600;
+        mpd-use-unix-socket = false;
+      };
+      "io/github/htkhiem/Euphonica/player".enable-mpris = false;
+      "io/github/htkhiem/Euphonica/state" = {
+        run-in-background = false;
+        autostart = false;
+        on-exit-action = "nothing";
+      };
+      "io/github/htkhiem/Euphonica/ui".use-visualizer = false;
     };
 
     xdg.configFile = {
@@ -178,13 +192,14 @@ in
       };
     };
 
-    # Music Library is the sole managed-music launcher. rmpc owns interactive
-    # library browsing, queue management and persisted playlists.
-    xdg.desktopEntries.music-library = {
+    # Override the package's desktop ID instead of creating a duplicate launcher.
+    # MPD owns persisted playlists; Euphonica is only the interactive client.
+    xdg.desktopEntries."io.github.htkhiem.Euphonica" = {
       name = "Music Library";
       genericName = "Music Library";
-      comment = "Browse the MPD library, queue and playlists with rmpc";
-      exec = "${config.home.homeDirectory}/.local/bin/dub-terminal --title \"Music Library\" ${pkgs.rmpc}/bin/rmpc";
+      comment = "Browse the MPD library, queue and playlists with Euphonica";
+      exec = lib.getExe pkgs.euphonica;
+      icon = "io.github.htkhiem.Euphonica";
       terminal = false;
       categories = [
         "Audio"
@@ -194,15 +209,10 @@ in
       ];
     };
 
-    # Waybar integration is an implementation detail of the managed MPD layer,
-    # not a user-facing music CLI. Keep these helpers out of PATH.
+    # Keep the existing guarded keyboard deletion helper out of PATH.
     home.file = {
       ".local/libexec/dubnium-music-control" = {
         source = ../../files/home/.local/libexec/dubnium-music-control;
-        executable = true;
-      };
-      ".local/libexec/dubnium-music-status" = {
-        source = ../../files/home/.local/libexec/dubnium-music-status;
         executable = true;
       };
     };

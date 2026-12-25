@@ -49,7 +49,7 @@ tooltip label {
     color: #7aa2f7;
 }
 
-#battery, #clock, #cpu, #memory, #temperature, #backlight, #custom-backlight, #network, #pulseaudio, #custom-music, #custom-media, #custom-bluetooth, #custom-disk, #tray, #mode, #idle_inhibitor, #custom-power, #language {
+#battery, #clock, #cpu, #memory, #temperature, #backlight, #custom-backlight, #network, #pulseaudio, #custom-media, #custom-bluetooth, #custom-disk, #tray, #mode, #idle_inhibitor, #custom-power, #language {
     padding: 0 14px;
     margin: 4px 2px;
     border-radius: 8px;
@@ -66,7 +66,6 @@ tooltip label {
     color: #bb9af7;
 }
 
-#custom-music,
 #custom-media {
     color: #c0caf5;
 }

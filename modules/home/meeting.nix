@@ -6,6 +6,16 @@
 }:
 let
   cfg = config.dotfiles.meeting;
+  desktopSupport =
+    cfg.enable
+    || (
+      (config.dotfiles.profiles.workstation.enable or false)
+      && config.dotfiles.host.graphical.enable
+      && config.dotfiles.host.userSystemd.enable
+    );
+  # Preserve legacy meeting users who supply OBS externally. New independent
+  # OBS tooling follows the native application option rather than desktop alone.
+  obsSupport = cfg.enable || (desktopSupport && config.programs.obs-studio.enable);
   obsHotkeyHelper = lib.escapeShellArg "${config.home.homeDirectory}/.local/bin/dub-obs-hotkey";
   ewwOverlayHelper = lib.escapeShellArg "${config.home.homeDirectory}/.local/libexec/dubnium-eww-quote-overlay";
   singleLineString = lib.types.strMatching "[^\n\r]*";
@@ -64,6 +74,77 @@ in
         executable = true;
       };
     }
+    # Retain OBS presentation tools independently of the privacy lifecycle.
+    (lib.mkIf obsSupport {
+      xdg = {
+        configFile = {
+          "hypr/custom.d/obs-hotkeys.conf".text = ''
+            bind = SUPER CTRL, 1, exec, ${obsHotkeyHelper} code-only
+            bind = SUPER CTRL, 2, exec, ${obsHotkeyHelper} code-camera
+            bind = SUPER CTRL, 3, exec, ${obsHotkeyHelper} camera-toggle
+          '';
+
+          "dubnium/meeting/obs-init.json".text = builtins.toJSON {
+            inherit (cfg) cameraDevice;
+          };
+
+        };
+
+        dataFile."dubnium/obs/v1" = {
+          source = ../../files/home/.local/share/dubnium/obs/v1;
+          recursive = true;
+        };
+      };
+      home.file = {
+        ".local/bin/dubctl-present-camera" = {
+          source = ../../files/home/.local/bin/dubctl-present-camera;
+          executable = true;
+        };
+        ".local/bin/dubctl-present-demo" = {
+          source = ../../files/home/.local/bin/dubctl-present-demo;
+          executable = true;
+        };
+        ".local/bin/dubctl-present-presentation" = {
+          source = ../../files/home/.local/bin/dubctl-present-presentation;
+          executable = true;
+        };
+        ".local/bin/dubctl-present-off" = {
+          source = ../../files/home/.local/bin/dubctl-present-off;
+          executable = true;
+        };
+        ".local/bin/dubctl-present-status" = {
+          source = ../../files/home/.local/bin/dubctl-present-status;
+          executable = true;
+        };
+        ".local/libexec/dubnium-obs-control" = {
+          source = ../../files/home/.local/libexec/dubnium-obs-control;
+          executable = true;
+        };
+        ".local/bin/dub-obs-hotkey" = {
+          source = ../../files/home/.local/bin/dub-obs-hotkey;
+          executable = true;
+        };
+      };
+    })
+    # Eww is independent of both OBS and the meeting privacy lifecycle.
+    (lib.mkIf desktopSupport {
+      home.file = {
+        ".local/libexec/dubnium-eww-quote-overlay" = {
+          source = ../../files/home/.local/libexec/dubnium-eww-quote-overlay;
+          executable = true;
+        };
+        ".local/bin/dub-eww-quote-overlay" = {
+          executable = true;
+          text = ''
+            #!/usr/bin/env bash
+            export DUBNIUM_PRESENTATION_OUTPUT=${
+              lib.escapeShellArg (if cfg.presentationOutput == null then "" else cfg.presentationOutput)
+            }
+            exec ${ewwOverlayHelper} "$@"
+          '';
+        };
+      };
+    })
     (lib.mkIf cfg.enable {
       assertions = [
         {
@@ -87,9 +168,6 @@ in
             bind = SUPER SHIFT, G, movetoworkspace, special:meeting
             bind = SUPER, P, workspace, name:presentation
             bind = SUPER SHIFT, P, movetoworkspace, name:presentation
-            bind = SUPER CTRL, 1, exec, ${obsHotkeyHelper} code-only
-            bind = SUPER CTRL, 2, exec, ${obsHotkeyHelper} code-camera
-            bind = SUPER CTRL, 3, exec, ${obsHotkeyHelper} camera-toggle
 
             ${lib.optionalString cfg.zoom.enable ''
               windowrule {
@@ -123,24 +201,11 @@ in
             }
           '';
 
-          "dubnium/meeting/obs-init.json".text = builtins.toJSON {
-            inherit (cfg) cameraDevice;
-          };
-
-        };
-
-        dataFile."dubnium/obs/v1" = {
-          source = ../../files/home/.local/share/dubnium/obs/v1;
-          recursive = true;
         };
       };
 
       home = {
         file = {
-          ".local/bin/dub-obs-hotkey" = {
-            source = ../../files/home/.local/bin/dub-obs-hotkey;
-            executable = true;
-          };
           ".local/bin/dub-meeting-session" = {
             source = ../../files/home/.local/bin/dub-meeting-session;
             executable = true;
@@ -148,20 +213,6 @@ in
           ".local/libexec/dubnium-meeting-mode" = {
             source = ../../files/home/.local/libexec/dubnium-meeting-mode;
             executable = true;
-          };
-          ".local/libexec/dubnium-eww-quote-overlay" = {
-            source = ../../files/home/.local/libexec/dubnium-eww-quote-overlay;
-            executable = true;
-          };
-          ".local/bin/dub-eww-quote-overlay" = {
-            executable = true;
-            text = ''
-              #!/usr/bin/env bash
-              export DUBNIUM_PRESENTATION_OUTPUT=${
-                lib.escapeShellArg (if cfg.presentationOutput == null then "" else cfg.presentationOutput)
-              }
-              exec ${ewwOverlayHelper} "$@"
-            '';
           };
         };
       };

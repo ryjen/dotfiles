@@ -42,8 +42,8 @@ in
     ];
 
     home.sessionVariables = {
-      BROWSER = "firefox";
-      DEFAULT_BROWSER = "firefox";
+      BROWSER = lib.mkDefault "firefox";
+      DEFAULT_BROWSER = lib.mkDefault "firefox";
     };
 
     programs.firefox = {
@@ -117,11 +117,11 @@ in
       defaultApplications = {
         "application/x-gnome-saved-search" = "org.gnome.Nautilus.desktop";
         "inode/directory" = "org.gnome.Nautilus.desktop";
-        "text/html" = "firefox.desktop";
-        "x-scheme-handler/about" = "firefox.desktop";
-        "x-scheme-handler/http" = "firefox.desktop";
-        "x-scheme-handler/https" = "firefox.desktop";
-        "x-scheme-handler/unknown" = "firefox.desktop";
+        "text/html" = lib.mkDefault "firefox.desktop";
+        "x-scheme-handler/about" = lib.mkDefault "firefox.desktop";
+        "x-scheme-handler/http" = lib.mkDefault "firefox.desktop";
+        "x-scheme-handler/https" = lib.mkDefault "firefox.desktop";
+        "x-scheme-handler/unknown" = lib.mkDefault "firefox.desktop";
       };
     };
   };

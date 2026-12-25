@@ -29,6 +29,12 @@ _: {
   # Other profiles leave the application disabled by default.
   # dotfiles.codexDesktop.enable = false;
 
+  # Headless Codex uses the existing npm CLI; remote control and autostart
+  # are explicit options. Dubnium selects remote control but not autostart.
+  # dotfiles.codexAppServer.enable = false;
+  # dotfiles.codexAppServer.remoteControl = false;
+  # dotfiles.codexAppServer.autoStart = false;
+
   # dotfiles.uv.enable = false;
   # dotfiles.uv.toolsFile = ".config/uv/tools.toml";
 
@@ -56,6 +62,14 @@ _: {
   # aligned with the packaged CLI instead of being downloaded into a user cache.
   # dotfiles.playwright.enable = false;
 
+  # Cloud CLIs are Nix-managed and independently optional. Dubnium enables all
+  # five by default; authentication and provider configuration stay user-local.
+  # dotfiles.cloud.aws.enable = false;
+  # dotfiles.cloud.gcloud.enable = false;
+  # dotfiles.cloud.oci.enable = false;
+  # dotfiles.cloud.azure.enable = false;
+  # dotfiles.cloud.digitalocean.enable = false;
+
   # dotfiles.pip.enable = false;
   # dotfiles.pip.prefix = "${config.home.homeDirectory}/.local/share/pip";
   # dotfiles.pip.globalPackagesFile = ".config/pip/global-packages.txt";
@@ -67,6 +81,9 @@ _: {
   #   "docker.io"
   #   "ghcr.io"
   # ];
+
+  # Terminal artwork, fortunes and task summary for personal interactive shells.
+  # dotfiles.shell.welcome.enable = false;
 
   # The OpenSSH agent defaults on when Home Manager user systemd is available.
   # Disable it when another trusted provider deliberately owns SSH_AUTH_SOCK.
@@ -128,6 +145,35 @@ _: {
   # dotfiles.headroom.proxy.upstreamUrl = "http://127.0.0.1:8080/v1";
   # dotfiles.headroom.mcp.enable = false;
   # dotfiles.headroom.mcp.package = "${config.home.homeDirectory}/.local/libexec/headroom-mcp";
+
+  # Open WebUI (rootless Podman user service). The runtime data lives in the
+  # named volume by default; keep it persistent across container/image updates.
+  # dotfiles.openWebui.enable = true;
+  # dotfiles.openWebui.image = "ghcr.io/open-webui/open-webui:main";
+  # dotfiles.openWebui.host = "127.0.0.1";
+  # dotfiles.openWebui.port = 8888;
+  # dotfiles.openWebui.dataVolume = "open-webui-data";
+  # dotfiles.openWebui.webuiUrl = "https://callisia.tail4d84c.ts.net";
+  # dotfiles.openWebui.openaiApiBaseUrl = "http://127.0.0.1:8080";
+  # dotfiles.openWebui.openaiApiKey = "***";
+  # dotfiles.openWebui.environmentFile = null; # optional runtime secrets/overrides
+  # dotfiles.openWebui.extraEnvironment = { };
+
+  # Desktop Commander remote user service (Projects-only, non-root).
+  # dotfiles.desktopCommander.enable = true;
+  # dotfiles.desktopCommander.package = "<pinned-version>";
+  # dotfiles.desktopCommander.migrationScript = null;
+  # dotfiles.desktopCommander.extraPackages = [ ];
+  # dotfiles.desktopCommander.repoExecutionSocketPath = null;
+  # dotfiles.desktopCommander.projectRoot = "${config.home.homeDirectory}/Projects";
+  # dotfiles.desktopCommander.stateRoot = "${config.home.homeDirectory}/.local/state/dubnium/desktop-commander";
+  # dotfiles.desktopCommander.npmPrefix = "${config.home.homeDirectory}/.local/share/npm";
+  # dotfiles.desktopCommander.sshKeyComment = "desktop-commander@dubnium-temp";
+  # dotfiles.desktopCommander.cpus = 2;
+  # dotfiles.desktopCommander.memory = "2g";
+  # dotfiles.desktopCommander.pidsLimit = 256;
+  # dotfiles.desktopCommander.tmpfsSize = "256m";
+  # dotfiles.desktopCommander.restartSec = "5s";
 
   # Current grouped/profile selections. These remain listed until migrated to
   # stable tool, feature, desktop, service, or integration namespaces.

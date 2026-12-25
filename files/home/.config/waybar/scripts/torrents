@@ -78,7 +78,7 @@ def _format_eta(seconds: int) -> str:
     return f"ETA {seconds}s"
 
 
-def render_payload(payload: Mapping[str, Any]) -> dict[str, str]:
+def render_payload(payload: Mapping[str, Any]) -> dict[str, str] | None:
     if payload.get("result") != "success":
         raise StatusError("Transmission RPC returned a non-success result")
 
@@ -88,6 +88,9 @@ def render_payload(payload: Mapping[str, Any]) -> dict[str, str]:
     torrents = arguments.get("torrents")
     if not isinstance(torrents, list):
         raise StatusError("torrents is invalid")
+
+    if not torrents:
+        return None
 
     active = 0
     download_rate = 0
@@ -153,7 +156,7 @@ def render_payload(payload: Mapping[str, Any]) -> dict[str, str]:
     else:
         css_class = "idle"
 
-    text = "󰇚 0" if total == 0 else f"󰇚 {active}/{total}"
+    text = f"󰇚 {active}/{total}"
     tooltip = [
         "Transmission",
         f"{active} active / {total} torrents",
@@ -250,6 +253,8 @@ def main() -> int:
         output = render_payload(_read_payload())
     except StatusError as exc:
         output = degraded_output(str(exc))
+    if output is None:
+        return 0
     json.dump(output, sys.stdout, ensure_ascii=False, separators=(",", ":"))
     print()
     return 0

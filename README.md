@@ -80,6 +80,31 @@ Current overlays:
 - `dotfiles.profiles.android.enable` for Android tooling
 - `dotfiles.profiles.micrantha.enable` for Micrantha SSH, Git, and Zsh config
 
+### Terminal welcome
+
+`dotfiles.shell.welcome.enable` defaults to graphical and WSL profiles and can
+be overridden in `user.local.nix`. The interactive Zsh welcome selects local
+artwork, a short fortune, and the existing task summary. Bash, root, CI,
+non-interactive sessions, non-TTY sessions, dumb terminals, and Nix development
+shells with `IN_NIX_SHELL` set do not run it. This includes `nix-shell` and
+`nix develop` when they enter Zsh. The newer `nix shell` normally inherits the
+already-welcomed marker from the parent terminal; it does not reliably expose
+a dedicated environment marker. For direct launches without an inherited
+marker, use `DOTFILES_WELCOME=0 nix shell ...`.
+Interactive SSH sessions follow the same welcome rules as local terminals
+when the profile enables it. Non-interactive SSH commands, transfers, and
+sessions without a terminal remain quiet. A host may separately display its
+static login MOTD. `DOTFILES_WELCOME=0` disables the welcome for any session.
+`DOTFILES_MOTD=random` (default), `daily`, `micrantha`, `digital-sovereignty`,
+`unix`, `retro`, or `dubnium` selects a banner. `NO_COLOR=1` disables rainbow
+colour. Child shells inherit the welcome marker and do not repeat it.
+The reserved root `~/.config/zsh/config.d/fortunes` fragment is no longer
+sourced by the managed Zsh startup. Move any unrelated personal customization
+from that file into `local.zsh` or another fragment; its contents are not
+modified. Other custom startup scripts remain user-owned.
+
+The static system MOTD is unchanged and is exported as `nixosModules.motd`.
+
 Tracked profile entrypoints:
 
 - `home/USERNAME/profiles/nixos.nix` for the full local machine profile

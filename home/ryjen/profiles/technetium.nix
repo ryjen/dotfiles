@@ -19,12 +19,12 @@
     # services dubnium publishes through Tailscale Serve as named services.
     #
     # Headroom runs locally as the context-compression proxy for AI clients but
-    # forwards upstream to dubnium's supervisor gateway (svc:supervisor) instead
+    # forwards upstream to dubnium's supervisor gateway (svc:sage) instead
     # of a loopback runtime that does not exist on this host.
     headroom = {
       proxy = {
         enable = lib.mkDefault true;
-        upstreamUrl = lib.mkDefault "https://supervisor.tail4d84c.ts.net/v1";
+        upstreamUrl = lib.mkDefault "https://sage.tail4d84c.ts.net/v1";
       };
 
       # Expose Headroom's compression tools to AI clients over MCP as well as the

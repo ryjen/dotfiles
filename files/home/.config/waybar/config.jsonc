@@ -19,7 +19,6 @@
         "hyprland/window"
     ],
     "modules-right": [
-        "custom/music",
         "idle_inhibitor",
         "pulseaudio",
         "power-profiles-daemon",
@@ -135,24 +134,12 @@
     },
     "custom/torrents": {
         "exec": "~/.config/waybar/scripts/torrents",
+        "exec-if": "systemctl is-active --quiet transmission.service",
         "interval": 15,
         "return-type": "json",
         "format": "{}",
         "tooltip": true,
         "on-click": "~/.local/bin/dub-terminal --title 'Torrents' tremc -c 127.0.0.1:9091"
-    },
-    "custom/music": {
-        "exec": "~/.local/libexec/dubnium-music-status",
-        "interval": 1,
-        "return-type": "json",
-        "format": "{}",
-        "escape": true,
-        "on-click-right": "~/.local/libexec/dubnium-music-control toggle",
-        "on-click-middle": "~/.local/bin/dub-terminal --title 'Music Library' rmpc",
-        "on-click-backward": "~/.local/libexec/dubnium-music-control previous",
-        "on-click-forward": "~/.local/libexec/dubnium-music-control next",
-        "on-scroll-up": "~/.local/libexec/dubnium-music-control seek-forward",
-        "on-scroll-down": "~/.local/libexec/dubnium-music-control seek-back"
     },
     "pulseaudio": {
         "format": "{volume}% {icon}  {format_source}",
@@ -183,8 +170,9 @@
         "tooltip": true
     },
     "clock": {
+        "timezone": "Etc/GMT+7",
         "format": "{:%I:%M %p}",
-        "tooltip-format": "<big>{:%Y %B}</big>\n<tt><small>{calendar}</small></tt>",
+        "tooltip-format": "<big>{:%Y %B}</big>\n<tt><small>{calendar}</small></tt>\nGMT-7",
         "on-click": "gsimplecal"
     },
     "custom/media": {

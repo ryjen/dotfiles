@@ -89,13 +89,10 @@ def test_active_summary_and_transfer_rates() -> None:
     assert "seed · seeding" in output["tooltip"]
 
 
-def test_empty_list_is_idle_and_still_clickable() -> None:
+def test_empty_list_is_hidden() -> None:
     output = renderer.render_payload(_payload())
 
-    assert output["class"] == "idle"
-    assert output["text"] == "󰇚 0"
-    assert output["alt"] == "idle"
-    assert "Click: open tremc" in output["tooltip"]
+    assert output is None
 
 
 def test_torrent_error_is_visible_and_has_priority() -> None:

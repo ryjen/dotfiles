@@ -10,7 +10,7 @@ workstation profile; other profiles retain the option defaults.
 
 ```nix
 dotfiles.meeting = {
-  enable = true;             # Workspace, privacy mode, OBS and presentation UX
+  enable = true;             # Workspace and privacy UX (legacy OBS tools retained)
   zoom.enable = true;        # Zoom application and optional meeting window rule
   teams.enable = true;       # Teams window matching only; no browser installation
   phoneCamera.enable = true; # USB-only camera helper and its dependencies
@@ -18,6 +18,15 @@ dotfiles.meeting = {
 ```
 
 Disabling `meeting.enable` does not uninstall Zoom or the phone camera helper.
+On graphical workstation and laptop profiles with user systemd support, Eww
+quote-overlay tooling remains installed independently. OBS templates, masks and
+scene hotkeys also remain installed when `programs.obs-studio.enable = true`.
+Existing meeting-enabled profiles retain their OBS tooling for compatibility
+with externally installed OBS. No OBS package is implied by meeting mode.
+The existing clipboard-history and meeting-privacy service gate is unchanged;
+restore any active privacy journal before disabling meeting mode or retiring
+its services. Presentation shortcuts alone do not suppress notifications or
+suspend clipboard history.
 Disabling `zoom.enable` or `phoneCamera.enable` does not disable meeting UX.
 Chromium and Firefox are owned by `dotfiles.profiles.browser.enable`; Teams
 uses an ordinary browser tab and does not install or require a dedicated PWA.
@@ -30,17 +39,159 @@ On Dubnium, the enabled host profile reserves `/dev/video10` with
 `dubctl phone camera cameras`, and then `dubctl phone camera back` or `front`.
 The extension may also be executed directly as `dubctl-phone-camera`.
 It uses USB ADB, captures no audio, and starts only when explicitly invoked.
+On Android 12+ it captures a phone camera directly; on Android 11 and older,
+scrcpy cannot capture cameras, so the helper mirrors the Android display into
+the loopback device and the meeting sees the phone screen (open the camera app
+on the phone as the video content).
 The helper can use an optional `/dev/dubnium-camera` alias if one exists, but
 the current host module does not create that alias; it otherwise discovers
 the `v4l2loopback` device through sysfs.
+
+## On-demand OBS installation and independent audio
+
+The Dubnium Home Manager profile enables the native `programs.obs-studio.enable`
+option by default. Other profiles can opt in using that same option; OBS is
+not started automatically. No additional virtual camera is provisioned.
+
+The Dubnium profile also installs a user-level WirePlumber configuration
+fragment disabling automatic Bluetooth headset-profile switching. Select the
+external microphone and Bluetooth stereo output independently using
+`wpctl status --name`, `wpctl set-default ID`, or the meeting application's
+device settings. PipeWire numeric IDs are transient; WirePlumber remembers
+device names. Keep device identifiers and camera bindings local.
+After the next authorized activation and session restart, verify
+`wpctl settings bluetooth.autoswitch-to-headset-profile`. A previously saved
+runtime setting can override the fragment; inspect it before clearing an
+override. This setting does not forbid manual headset-profile selection.
+
+## Composed screen sharing
+
+Use the existing OBS profile and collection (see Tier 3). The init contract
+creates missing files only and refuses to replace an existing collection.
+Keep custom scenes and local device bindings writable in OBS. Do not import
+a replacement over a working collection.
+
+1. Select the intended window or display through the PipeWire portal. Keep
+   capture hidden until ready. Fit the capture to the canvas, using
+   Scale to inner bounds for windows that resize.
+2. Select the physical USB camera or a qualified phone camera as the camera
+   source. Keep the camera above the screen source. In OBS Settings > Audio,
+   disable global audio devices for this presentation profile; choose the
+   microphone and speakers directly in the meeting application.
+3. Add Image Mask/Blend to the camera source and select Alpha Mask (Color
+   Channel), with white as the mask color and filter opacity at 100%.
+   Choose the mask matching the uncropped source aspect ratio from
+   `$XDG_DATA_HOME/dubnium/obs/v1/masks/` (default:
+   `~/.local/share/dubnium/obs/v1/masks/`):
+   - `camera-circle-640x480.png`: recommended for 640×480 (4:3); centered
+     circle, 200 px radius, Gaussian feathering with 10 px sigma and a
+     transparent perimeter. Preserve aspect ratio when resizing.
+   - `camera-feathered.png`: existing 16:9 rounded rectangle.
+   Optionally add Color Correction with 90% opacity. Keep the mask's
+   Stretch Image option disabled. If the full-frame camera should remain
+   unfiltered, apply the overlay filters to a camera-only group at the
+   camera's aspect ratio, then resize the group uniformly.
+4. Share an OBS windowed projector when the meeting client and portal support
+   it, to retain screen-share text quality. Alternatively use OBS Virtual
+   Camera when qualified; only one producer may own the existing loopback
+   device at a time. Never feed that same device back into OBS as its input
+   while OBS is writing to it. Stop the phone bridge before using the shared
+   loopback as OBS output.
+5. Verify remote readability and audio in Zoom, Meet and Teams separately.
+   Portal availability alone does not prove capture works. Keep meeting
+   controls outside the shared window. Stop sharing or select an explicitly
+   blank scene before exposing private content.
+
+The existing portable template deliberately starts with all capture items
+hidden. To add a full-frame Camera scene, create a new scene and reuse the
+unfiltered camera source, fitting it to the canvas without stretching. For
+an overlay-specific mask, put the reused camera source into a group in
+the presentation scene and apply the mask to the group, not the original
+camera or a full-canvas 16:9 scene. To add a
+Privacy scene, create an empty scene with no capture or audio sources.
+Verify its output before relying on it; it cannot hide content shared
+directly outside OBS. Stop the meeting client's share before opening
+sensitive material. No automatic template migration is performed.
+The existing meeting privacy and clipboard lifecycle remains unchanged.
+
+## Four-mode presentation control
+
+The optional presentation leaf executables control OBS composition only.
+Each is independently discoverable by Dubctl and directly executable, with
+one shared user-session implementation under `~/.local/libexec/dubnium-obs-control`.
+The separate entry points support individual launcher commands without
+duplicating control logic. There is no `dubctl-present` parent executable.
+Check `dubctl commands --format json` for selected, non-shadowed
+`present camera`, `present demo`, `present presentation`, `present off`
+and `present status` paths; then check each nested command's `--help`.
+Nested command reachability requires qualification on the installed Dubctl.
+If discovery is unavailable, use the direct executables; do not change
+the core resolver.
+
+| Command (direct executable) | Scene | OBS shortcut |
+| --- | --- | --- |
+| `dubctl-present-camera` | Camera | Ctrl+Alt+Shift+1 |
+| `dubctl-present-demo` | Demo | Ctrl+Alt+Shift+2 |
+| `dubctl-present-presentation` | Presentation | Ctrl+Alt+Shift+3 |
+| `dubctl-present-off` | Off | Ctrl+Alt+Shift+4 |
+| `dubctl-present-status` | Read-only collection check; program scene unknown | None |
+
+With sharing and virtual camera stopped, import
+`~/.local/share/dubnium/obs/v1/scene-modes.json` in OBS using Scene
+Collection > Import. Select **Dubnium Presentation Modes**. This is a
+separate opt-in collection; do not replace or re-import over an existing
+collection. The original Configctl initializer and legacy shortcuts are
+unchanged. The new collection starts on Off with all capture items hidden.
+Disable Studio Mode, select Cut and Program output, disable OBS global
+audio devices, bind the camera and screen locally, and enable only the
+intended items. Group the Demo camera at its native 4:3 aspect ratio, add Image Mask/Blend
+to the group (not the shared camera), choose Alpha Mask (Color Channel),
+and select `~/.local/share/dubnium/obs/v1/masks/camera-circle-640x480.png`.
+Resize the group uniformly. This keeps the full Camera scene unfiltered. The portable collection does
+not embed a machine-local mask path or camera binding. Use synthetic
+content to verify every scene and the four hotkey assignments before
+sharing. Leave Off empty. Do not use the CLI as a privacy guarantee.
+
+The relay requires exactly one non-projector OBS control window with an
+English OBS title containing the profile label and ending in ` - Scenes: Dubnium Presentation Modes`. Other
+titles/collections are refused; use the OBS UI if running a translated
+interface or if the window title differs. Success confirms only compositor
+acknowledgement; OBS may still ignore the hotkey or change preview instead
+of program output. Status reports unknown rather than recording the last
+request. Exit 2 indicates invalid arguments; exit 1 indicates an unavailable
+or ambiguous target, incompatible collection or failed dispatch. No
+WebSocket, daemon, privilege or persistent mode state is introduced.
+
+After verifying the new collection and confirming the intended shortcuts
+are free, opt in to the following replacements in the user-owned
+`~/.config/hypr/local.conf`. Remove these local overrides to revert to
+the legacy mappings. Do not apply them until qualification succeeds.
+
+```ini
+unbind = SUPER CTRL, 1
+unbind = SUPER CTRL, 2
+unbind = SUPER CTRL, 3
+bind = SUPER CTRL, 1, exec, ~/.local/bin/dubctl-present-camera
+bind = SUPER CTRL, 2, exec, ~/.local/bin/dubctl-present-demo
+bind = SUPER CTRL, 3, exec, ~/.local/bin/dubctl-present-presentation
+bind = SUPER CTRL, 4, exec, ~/.local/bin/dubctl-present-off
+```
+
+Off is only blank OBS program composition; it does not stop hardware
+capture, mute meeting audio, close a direct share, or restore meeting
+privacy services. Verify the program output and stop sharing directly in
+the client before accessing private content.
 
 ## Ownership Boundaries
 
 - **Generated meeting fragment** (`hypr/custom.d/meeting.conf`): owned by
   `modules/home/meeting.nix`. Do not edit manually; changes are overwritten
   on activation.
+- **Generated OBS hotkeys** (`hypr/custom.d/obs-hotkeys.conf`): separate from
+  meeting workspace rules; owned by `modules/home/meeting.nix`. Existing
+  shortcut meanings are preserved.
 - **OBS immutable templates** (`files/home/.local/share/dubnium/obs/v1/`):
-  shipped by the NixOS module and installed via `xdg.dataFile`. The executor
+  shipped by the Home Manager meeting module and installed via `xdg.dataFile`. The executor
   copies them into the live OBS profile on first `configctl init apply
   obs-presentation`.
 - **Waybar rendered config**: owned by `modules/home/waybar.nix`. Templates in

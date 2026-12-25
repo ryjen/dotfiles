@@ -15,8 +15,40 @@
     self.packages.${pkgs.stdenv.hostPlatform.system}.calathea
   ];
 
+  # Install OBS on demand; leave camera devices and mutable scenes user-owned.
+  programs.obs-studio.enable = lib.mkDefault true;
+
+  # Keep Bluetooth headphones in their playback profile when a separate mic is used.
+  xdg.configFile."wireplumber/wireplumber.conf.d/51-conferencing.conf".text = ''
+    wireplumber.settings = {
+      bluetooth.autoswitch-to-headset-profile = false
+    }
+  '';
+
+  # Prefer Chromium on Dubnium while retaining Firefox as an installed browser.
+  home.sessionVariables = {
+    BROWSER = "chromium";
+    DEFAULT_BROWSER = "chromium";
+  };
+
+  xdg.mimeApps.defaultApplications = {
+    "text/html" = "chromium-browser.desktop";
+    "application/xhtml+xml" = "chromium-browser.desktop";
+    "x-scheme-handler/about" = "chromium-browser.desktop";
+    "x-scheme-handler/http" = "chromium-browser.desktop";
+    "x-scheme-handler/https" = "chromium-browser.desktop";
+    "x-scheme-handler/unknown" = "chromium-browser.desktop";
+  };
+
   dotfiles = {
     host.name = "dubnium";
+    cloud = {
+      aws.enable = lib.mkDefault true;
+      gcloud.enable = lib.mkDefault true;
+      oci.enable = lib.mkDefault true;
+      azure.enable = lib.mkDefault true;
+      digitalocean.enable = lib.mkDefault true;
+    };
     profiles = {
       browser.enable = lib.mkDefault true;
       android.enable = lib.mkDefault false;
@@ -25,6 +57,12 @@
     };
     # Install the official Linux preview (ChatGPT with Codex), without autostart.
     codexDesktop.enable = lib.mkDefault true;
+    # Make headless remote control the standard managed user service.
+    codexAppServer = {
+      enable = lib.mkDefault true;
+      remoteControl = lib.mkDefault true;
+      autoStart = lib.mkDefault true;
+    };
     openwork = {
       enable = lib.mkDefault true;
       sandbox.allowSshAgent = lib.mkDefault true;

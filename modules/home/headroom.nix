@@ -33,7 +33,7 @@ in
       upstreamUrl = lib.mkOption {
         type = lib.types.str;
         default = "http://127.0.0.1:8080/v1";
-        example = "https://supervisor.tail4d84c.ts.net/v1";
+        example = "https://sage.tail4d84c.ts.net/v1";
         description = ''
           OpenAI/Anthropic-compatible upstream the Headroom proxy forwards to.
 
@@ -104,7 +104,7 @@ in
           Type = "simple";
           ExecStart =
             "${cfg.proxy.package} --host ${cfg.proxy.host} --port ${toString cfg.proxy.port}"
-            + " --backend litellm-opencode"
+            + " --backend litellm-openai"
             # Settings with no environment variable. These were previously
             # expressed as HEADROOM_* variables that headroom 0.31 never
             # reads, so they were silently inert.
@@ -117,8 +117,12 @@ in
           Environment = [
             "PATH=%h/.local/bin:%h/.local/share/pip/bin:%h/.venv/bin"
             "LD_LIBRARY_PATH=${lib.makeLibraryPath [ pkgs.stdenv.cc.cc.lib ]}"
-            "HEADROOM_BACKEND=litellm-opencode"
-            "HEADROOM_ANYLLM_PROVIDER=opencode"
+            "HEADROOM_BACKEND=litellm-openai"
+            "HEADROOM_ANYLLM_PROVIDER=openai"
+            # LiteLLM reads OPENAI_BASE_URL for chat completions. Keep it on
+            # the same configured Supervisor Gateway as passthrough requests.
+            "OPENAI_BASE_URL=${cfg.proxy.upstreamUrl}"
+            "OPENAI_API_KEY=not-needed"
             # Upstream routing. headroom reads the unprefixed TARGET names;
             # HEADROOM_{ANTHROPIC,OPENAI}_API_URL appear nowhere in the
             # package, so the proxy silently fell back to the public
@@ -128,6 +132,11 @@ in
             "HEADROOM_REGION=ca-central-1"
             "HEADROOM_REQUEST_TIMEOUT=300"
             "HEADROOM_MODE=token"
+            # Learned output verbosity from `headroom learn --verbosity --apply`.
+            # Shaping is off by default in headroom; this turns it on and the
+            # proxy applies the learned level (or 2 when nothing is learned
+            # yet) while HEADROOM_VERBOSITY_LEVEL is unset.
+            "HEADROOM_OUTPUT_SHAPER=1"
             "HEADROOM_CODE_AWARE_ENABLED=1"
             "HEADROOM_SUBSCRIPTION_POLL_INTERVAL=300"
             "HEADROOM_COMPRESSION_MAX_WORKERS=4"

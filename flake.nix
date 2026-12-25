@@ -8,7 +8,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     hermes-agent = {
-      url = "github:NousResearch/hermes-agent";
+      url = "github:NousResearch/hermes-agent/v1.0.8";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     antigravity-nix = {
@@ -16,7 +16,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     git-autocommit = {
-      url = "github:ryjen/git-autocommit/v0.3.1";
+      url = "github:ryjen/git-autocommit/v0.3.3";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     calathea = {
@@ -60,15 +60,23 @@
         inherit system;
         config.allowUnfree = true;
       };
+      # Home Manager must use the same pnpm-compatible package as the flake.
+      homeHermes = hermes-agent // {
+        packages = hermes-agent.packages // {
+          ${system} = hermes-agent.packages.${system} // {
+            default = self.packages.${system}.hermes-agent;
+          };
+        };
+      };
       mkHomeConfig =
         profileModule:
         home-manager.lib.homeManagerConfiguration {
           inherit pkgs;
           extraSpecialArgs = {
+            hermes-agent = homeHermes;
             inherit
               self
               username
-              hermes-agent
               antigravity-nix
               git-autocommit
               repora
@@ -102,10 +110,10 @@
                 useGlobalPkgs = true;
                 useUserPackages = true;
                 extraSpecialArgs = {
+                  hermes-agent = homeHermes;
                   inherit
                     self
                     username
-                    hermes-agent
                     antigravity-nix
                     git-autocommit
                     repora
@@ -224,6 +232,25 @@
               touch "$out"
             '';
 
+        waybar-disk-io-tests =
+          pkgs.runCommand "waybar-disk-io-tests"
+            {
+              nativeBuildInputs = [
+                pkgs.bash
+                pkgs.coreutils
+                pkgs.gawk
+                pkgs.gnused
+                pkgs.util-linux
+                pkgs.python3Packages.pytest
+              ];
+            }
+            ''
+              export PYTHONDONTWRITEBYTECODE=1
+              cd ${self}
+              pytest -q tests/test_waybar_disk_io.py
+              touch "$out"
+            '';
+
         waybar-github-runners-tests =
           pkgs.runCommand "waybar-github-runners-tests"
             {
@@ -265,9 +292,22 @@
             '';
 
         configctl-contracts =
-          pkgs.runCommand "configctl-contracts" { nativeBuildInputs = [ pkgs.python3 ]; }
+          pkgs.runCommand "configctl-contracts"
+            {
+              nativeBuildInputs = [
+                pkgs.python3
+                pkgs.gawk
+                pkgs.gnugrep
+                pkgs.coreutils
+              ];
+            }
             ''
+              export PYTHONDONTWRITEBYTECODE=1
+              cd ${self}
+              python3 -m unittest discover -s tests -p 'test_verify_configctl_status.py'
               python3 ${./checks/verify-configctl-contracts.py} ${self}
+              bash ${self}/scripts/verify-npm-global-env.sh
+              bash ${self}/tests/test-npm-global-env.sh
               touch "$out"
             '';
 
@@ -296,6 +336,7 @@
             }
             ''
               python3 ${./scripts/verify-obs-templates.py} ${self}
+              python3 ${self}/tests/test-verify-obs-templates.py
               touch "$out"
             '';
 
@@ -328,6 +369,14 @@
               bash ${./tests/test-meeting-mode.sh} ${self}
               touch "$out"
             '';
+
+        codex-app-server-contract = import ./checks/codex-app-server.nix {
+          inherit pkgs home-manager self;
+        };
+
+        desktop-commander-activation = import ./checks/desktop-commander-activation.nix {
+          inherit pkgs home-manager;
+        };
 
         meeting-option-ownership = import ./checks/meeting-ownership.nix {
           inherit pkgs home-manager self;
@@ -441,13 +490,58 @@
           buildInputs = enabledPackages;
         };
 
-      packages.${system} = {
-        hermes-agent = hermes-agent.packages.${system}.default;
-        calathea = calathea.packages.${system}.default;
-        git-autocommit = git-autocommit.packages.${system}.default;
-        tidyfs = tidyfs.packages.${system}.default;
-        openwork = pkgs.callPackage ./packages/openwork.nix { };
-      };
+      packages.${system} =
+        let
+          # hermes-agent >= 2819be45 (nix/pm-packages.nix) carries a
+          # patchelf 0.19.2 workaround (NixOS/patchelf commit 59acc3d9).
+          # The patch targets patchelf >= 0.18 source and fails to apply to
+          # nixpkgs-26.05's patchelf 0.15.2, which is also unaffected; skip it.
+          # nixos-26.05 fetchPnpmDeps also calls `pnpm.override` for pnpm >= 11,
+          # which the pm derivation lacks; keep `.override` across `//`.
+          makeOverridablePnpm =
+            pnpm:
+            pnpm
+            // {
+              override =
+                args:
+                let
+                  overrides = if builtins.isFunction args then args pnpm else args;
+                in
+                makeOverridablePnpm (pnpm // overrides);
+            };
+          hermesAgentPackage =
+            let
+              raw = hermes-agent.packages.${system}.default;
+              pmPackages =
+                if
+                  builtins.pathExists "${hermes-agent}/nix/pm-packages.nix"
+                  && !(pkgs.lib.versionAtLeast pkgs.patchelf.version "0.18")
+                then
+                  let
+                    rawPmPackages = pkgs.lib.filterAttrs (_: pkgs.lib.isDerivation) (
+                      pkgs.callPackage "${hermes-agent}/nix/pm-packages.nix" {
+                        patchelf = pkgs.patchelf // {
+                          overrideAttrs = _: pkgs.patchelf;
+                        };
+                      }
+                    );
+                  in
+                  rawPmPackages
+                  // {
+                    pnpm = makeOverridablePnpm rawPmPackages.pnpm;
+                  }
+                else
+                  null;
+            in
+            if pmPackages != null && raw ? override then raw.override { inherit pmPackages; } else raw;
+        in
+        {
+          hermes-agent = hermesAgentPackage;
+          calathea = calathea.packages.${system}.default;
+          git-autocommit = git-autocommit.packages.${system}.default;
+          tidyfs = tidyfs.packages.${system}.default;
+          openwork = pkgs.callPackage ./packages/openwork.nix { };
+        };
 
       nixosConfigurations.nixos = mkNixosConfig ./home/ryjen/home.nix [ ];
       nixosConfigurations.verify = mkNixosConfig ./home/ryjen/verify-home.nix [
@@ -472,6 +566,7 @@
         "${username}@unreal-verify" = mkHomeConfig ./home/ryjen/unreal-verify-home.nix;
       };
 
+      nixosModules.motd = ./modules/nixos/motd.nix;
       nixosModules.unreal-storage = ./modules/nixos/unreal-storage.nix;
 
       nixosModules.dubnium-home-manager =
@@ -491,9 +586,9 @@
             useGlobalPkgs = true;
             useUserPackages = true;
             extraSpecialArgs = {
+              hermes-agent = homeHermes;
               inherit
                 self
-                hermes-agent
                 antigravity-nix
                 git-autocommit
                 repora

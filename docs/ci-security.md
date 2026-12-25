@@ -59,3 +59,32 @@ A cache hit or restored artifact is a performance input, not provenance or autho
 ## Profile coverage
 
 CI evaluates the activation-package derivation for every declared Home Manager profile so unsupported or drifting profile composition fails during pull-request validation. Selected portable configurations are then built explicitly to retain deployment-contract coverage without requiring live host state.
+
+## Explicit integration build scope
+
+Nix CI always runs source-boundary checks, all blocking repository checks,
+lockfile verification, flake metadata validation, and every tracked Home
+Manager profile evaluation. The existing advisory pre-commit baseline is
+unchanged.
+
+Only a pull-request test-merge candidate with matching event base and head
+parents, and a nonempty diff consisting exclusively of ordinary non-executable
+Markdown files under `docs/` or the root `README.md`, may omit the five explicit
+integration builds in the `flake` job. The scope is logged; the job itself is
+never skipped. Renames are treated as deletion/addition, and mode changes,
+unknown paths, missing history, malformed evidence, and detection errors
+select full validation. Pushes and manual runs always select full validation.
+The first change to the classifier or workflow itself also selects full
+validation. The classifier's regression tests run in the source-boundary job.
+
+Run the classifier tests locally with:
+
+```bash
+python3 -m unittest discover -s tests -p 'test_ci_build_scope.py'
+```
+
+This is a narrow documentation-only optimization, not evidence that a skipped
+integration build was performed. Functional changes continue to require the
+existing full build coverage. Revert this change to restore unconditional
+explicit builds; no runner, cache, permission, or required-job name changes
+are involved.

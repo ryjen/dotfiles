@@ -18,7 +18,7 @@ Every app contract declares `[materialization].promoted`:
 Current classification:
 
 - Home Manager: `git`, `hypr`, `mpd`, `task`, `zsh`.
-- Direct render: `beets`, `eww`, `hermes`, `hyprpaper`, `mako`, `rmpc`, `waybar`.
+- Direct render: `beets`, `eww`, `hermes`, `hyprpaper`, `mako`, `waybar`.
 - Configctl sync: none.
 
 Home Manager-owned native-include apps preserve the runtime precedence:
@@ -36,9 +36,13 @@ Broad activation selectors such as `all` and `workstation` must not be substitut
 Managed music coverage:
 
 - `mpd.toml`: active native-include layering; Home Manager owns the generated root config and projects the machine-profile promoted layer.
-- `rmpc.toml`: planned RON composition; configctl is the target runtime owner after renderer support lands, and reviewed promoted fragments are direct-render inputs.
 - `beets.toml`: planned YAML adoption/composition from the existing user-owned config; configctl is the target runtime owner and writes remain disabled until safe composition is implemented.
 
 A planned compose contract may retain `current_runtime_owner = "user"` when adopting pre-existing user configuration. Such contracts must remain write-disabled until review-gated adoption and a parser-aware renderer are available.
 
 See `../schema-v1.md` and [ryjen/dubnium#858](https://github.com/ryjen/dubnium/issues/858) for the cross-repo reconciliation contract.
+
+
+## Status migration boundary
+
+The app manifests in this directory remain declarative ownership policy; they are not rewritten to reproduce stale executor output during the Go migration. The read-only compatibility projection at `../status-v1.toml` records the current Python `status` inventory and any known differences from app/init authority. New executors must consume that projection for compatibility rather than copying the Python `KNOWN_TOOLS` table into implementation code.

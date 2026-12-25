@@ -27,7 +27,7 @@ def test_local_client_configs_use_supervisor_alias() -> None:
         ROOT / "files/home/.config/opencode/config.d/technetium/config.json"
     ).read_text(encoding="utf-8")
 
-    assert "default: supervisor" in hermes
-    assert "default_model: supervisor" in hermes
-    assert '"model": "dubnium/supervisor"' in opencode_dubnium
-    assert '"model": "dubnium/supervisor"' in opencode_technetium
+    assert "default: apex" in hermes
+    assert "default_model: apex" in hermes
+    assert '"model": "dubnium/apex"' in opencode_dubnium
+    assert '"model": "dubnium/apex"' in opencode_technetium
