@@ -33,11 +33,17 @@ let
       }
     ];
   }).config;
+  service = config.systemd.user.services.desktop-commander.Service;
+  pathEnvironment = builtins.filter (entry: pkgs.lib.hasPrefix "PATH=" entry) service.Environment;
+  pathEntries = pkgs.lib.splitString ":" (pkgs.lib.removePrefix "PATH=" (builtins.head pathEnvironment));
   activate = pkgs.writeShellScript "desktop-commander-activation-fixture" ''
     run() { "$@"; }
     ${config.home.activation.activateDesktopCommander.data}
   '';
 in
+assert builtins.length pathEnvironment == 1;
+assert !(builtins.elem "/run/current-system/sw/bin" pathEntries);
+assert builtins.elem "/run:rw,nosuid,nodev,size=16M,mode=0755" service.TemporaryFileSystem;
 pkgs.runCommand "check-desktop-commander-activation"
   { nativeBuildInputs = [ pkgs.coreutils pkgs.jq ]; }
   ''

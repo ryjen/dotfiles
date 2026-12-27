@@ -61,7 +61,8 @@ let
       ]
       ++ cfg.extraPackages
     )
-    + ":${home}/.nix-profile/bin:${home}/.local/bin:/etc/profiles/per-user/${user}/bin:${cfg.npmPrefix}/bin:/run/current-system/sw/bin";
+    # /run is private to the service; use explicitly supplied packages for tools.
+    + ":${home}/.nix-profile/bin:${home}/.local/bin:/etc/profiles/per-user/${user}/bin:${cfg.npmPrefix}/bin";
   blockedCommands = [
     "mkfs"
     "format"
