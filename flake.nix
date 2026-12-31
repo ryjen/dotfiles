@@ -512,6 +512,11 @@
           hermesAgentPackage =
             let
               raw = hermes-agent.packages.${system}.default;
+              # Upstream defaults the Nix install stamp to 0.0.0. Its Python
+              # metadata can lag the release, so use the locked release tag.
+              lock = builtins.fromJSON (builtins.readFile ./flake.lock);
+              pin = lock.nodes.${lock.nodes.root.inputs.hermes-agent};
+              version = pkgs.lib.removePrefix "v" pin.original.ref;
               pmPackages =
                 if
                   builtins.pathExists "${hermes-agent}/nix/pm-packages.nix"
@@ -533,7 +538,10 @@
                 else
                   null;
             in
-            if pmPackages != null && raw ? override then raw.override { inherit pmPackages; } else raw;
+            assert pin.locked.rev == hermes-agent.rev;
+            raw.override ({ inherit version; } // pkgs.lib.optionalAttrs (pmPackages != null) {
+              inherit pmPackages;
+            });
         in
         {
           hermes-agent = hermesAgentPackage;
