@@ -61,3 +61,6 @@ enabled = true
 
 #[mcp_servers.figma]
 #url = "https://mcp.figma.com/mcp"
+
+[desktop]
+git-worktree-root = "/home/ryjen/Projects/.worktrees"
