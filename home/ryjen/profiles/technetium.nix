@@ -6,6 +6,10 @@
 
   dotfiles = {
     host.name = "technetium";
+    opencode = {
+      enable = true;
+      defaultServer = "https://opencode.tail4d84c.ts.net";
+    };
     profiles = {
       browser.enable = lib.mkDefault true;
       android.enable = lib.mkDefault false;

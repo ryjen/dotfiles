@@ -30,13 +30,15 @@ let
               homeDirectory = "/home/codex-test";
               stateVersion = "25.05";
             };
-            dotfiles.host.userSystemd.enable = userSystemd;
-            dotfiles.npm = {
-              enable = true;
-              prefix = "${fakeCodex}";
-            };
-            dotfiles.codexAppServer = {
-              inherit enable remoteControl autoStart;
+            dotfiles = {
+              host.userSystemd.enable = userSystemd;
+              npm = {
+                enable = true;
+                prefix = "${fakeCodex}";
+              };
+              codexAppServer = {
+                inherit enable remoteControl autoStart;
+              };
             };
           };
         })
