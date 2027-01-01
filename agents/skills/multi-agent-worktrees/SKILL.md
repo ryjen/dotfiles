@@ -1,338 +1,80 @@
 ---
 name: multi-agent-worktrees
-description: Detect concurrent agent sessions sharing a repo, then create or join isolated worktrees with agent-id naming and status tracking
+description: Discover and coordinate isolated worktrees across agents, reconcile ownership and overlapping tasks, and safely hand off or retire eligible workspaces
 ---
 
 # Multi-Agent Worktrees
 
-## Overview
+Apply the [local Git workspace and concurrency standard](https://github.com/hackelia-micrantha/.github/blob/main/docs/standards/local-git-workspaces.md), repository-local guidance and existing effect authority. Detect before allocating: one active writer per branch/worktree; no shared primary checkout fallback. Worktree coordination is not a sandbox/security boundary.
 
-Extends the standard worktree pattern with **multi-agent awareness**. When multiple agents (opencode, codex, gh CLI, etc.) share a repo, this skill:
+## Layout
 
-1. **Detects** all active worktrees and their agent owners
-2. **Names** worktrees by `<agent-id>-<branch>` for clear ownership
-3. **Tracks** status via a sentinel file so every agent can see live vs stale sessions
-4. **Creates** isolated worktrees only when no existing one covers the task
+Use the operator's declared workspace root when available. On a workstation with a declared ~/Projects workspace, prefer this host-wide layout:
 
-**Core principle:** Detect first, name consistently, report conflicts, isolate safely.
-
-**Agent-agnostic:** The convention uses no tool-specific paths or configs. Any agent, script, or human can read the same info from `git worktree list`.
-
-**Announce at start:** "Using multi-agent-worktrees skill to check for concurrent sessions."
-
----
-
-## Naming Convention
-
-Worktrees live in the shared `~/.local/src/worktrees/` directory beside repos from `~/.local/src/` (project-local `.worktrees/` is the legacy fallback):
-
-```
-~/.local/src/worktrees/<agent-id>-<branch>/
+```text
+~/Projects/.worktrees/
+  codex/                          # Codex-native owner
+  opencode/                       # OpenCode-native owner
+  hermes/                         # only if supported/configured by that owner
+  managed/<repository-identity>/<task-id>/
+~/Projects/.archive/<repository-identity>/
 ```
 
-| Part | Meaning | Example |
-|------|---------|---------|
-| `agent-id` | Short identifier for the agent/session | `ghost-potato`, `codex-sess-abc`, `claude-dev` |
-| `branch` | Git branch the worktree is on | `feat-telemetry`, `fix-memory-leak` |
+Use a collision-safe normalized repository identity, distinguishing remotes/forks and separate trust boundaries, and a stable task/issue/PR identifier with an actor/session suffix when needed. Resolve and validate actual directories, path containment, symlink components, ownership and uniqueness; never concatenate an arbitrary ref name or remote URL into a path. Existing ~/.local/src/worktrees, repository-local .worktrees, and native runtime-owned layouts may remain in place. A declared project-local exception takes precedence; do not migrate existing trees to conform. For project-local worktree directories use local Git exclusions/equivalent ignore policy; external roots need no such directory exclusion. Do not commit incidental ignore changes.
 
-Within each worktree, a sentinel file tracks session metadata:
+## 1. Discover and coordinate before effects
 
-```
-~/.local/src/worktrees/<agent-id>-<branch>/.worktree-session
-```
+Use Git as the source of registration and exact HEAD, including worktrees outside any convention. From the candidate repository, inspect:
 
-The sentinel is JSON (one line, no trailing newline ambiguity):
-
-```json
-{"agent_id":"ghost-potato","branch":"feat-telemetry","status":"active","pid":1234,"created_at":"2026-06-27T12:00:00Z","heartbeat":"2026-06-27T12:05:00Z"}
-```
-
-**Status values:** `active` (live session), `done` (completed), `stale` (abandoned — detected by heartbeat expiry, see Step 4).
-
----
-
-## Step 0: Detect All Active Worktrees
-
-Before creating or joining anything, scan the repo for existing worktrees:
-
-```bash
+```sh
+git rev-parse --show-toplevel
+git rev-parse --absolute-git-dir
+git rev-parse --git-common-dir
+git rev-parse --show-superproject-working-tree
 git worktree list --porcelain
 ```
 
-Parse the output to discover all active worktrees and their branches:
+Resolve the common directory physically and distinguish submodules from linked worktrees. Use a path-safe parser (prefer porcelain -z when supported); do not split paths on whitespace or rely on branch-name globbing. Inspect all registered entries, including detached, locked and prunable trees. Identify the canonical primary and current authoritative base, task/issue/PR, exact HEAD, ownership and activity (native session record, current process and locks where observable), dirty state including untracked/ignored files, unique history and retention obligations. Inspect local/remote divergence from current available evidence; remote access and mutations are separately governed.
 
-```bash
-declare -A WORKTREES
-while IFS= read -r line; do
-  case "$line" in
-    worktree\ *)
-      wt_path="${line#worktree }"
-      ;;
-    HEAD\ *)
-      wt_head="${line#HEAD }"
-      ;;
-    branch\ *)
-      wt_branch="${line#refs/heads/}"
-      WORKTREES["$wt_branch"]="$wt_path"
-      ;;
-  esac
-done < <(git worktree list --porcelain)
+- If already in a verified worktree owned by this task, reuse it; if ownership/base is uncertain, stop affected mutation and reconcile.
+- If another writer owns a related branch/task, do not create a competing writer or join it without explicit validated handoff. Compare objective, acceptance criteria, changed paths/behaviour, shared contract/build inputs and candidate evidence. Equivalent work needs one selected owner; complementary work uses normal integration; unresolved conflicting work remains protected.
+- Use independent detached snapshots for read-only review where applicable, not another author's working state. A busy/locked/unknown tree, missing history, inaccessible status, or expired heartbeat is not disposable.
+
+## 2. Allocate with native owner or Git
+
+Prefer a qualified native tool lifecycle when it serves the task and preserves required boundaries. Verify the installed version, documented location setting, actual registered path and ownership, authoritative base and safe cleanup/restore behaviour before relying on it. If its location cannot be configured, record the exception rather than relocating its trees. Tool-native internal operations may bypass agent prompts/hooks; a skill is not enforcement.
+
+| Tool/surface | Native capability to qualify | Safe use |
+| --- | --- | --- |
+| Codex desktop/remote host | [Worktree root and native cleanup](https://learn.chatgpt.com/docs/environments/git-worktrees); operator-selected root under Projects/.worktrees/codex where supported | Detect an already-provisioned worktree rather than creating another. Do not move/remove managed trees directly, rely on a snapshot as complete recovery, or treat an archive/idle event as retirement authority. Qualify recovery and protected data before adopting automatic deletion. |
+| Codex CLI | Inspect its actual installed help/config and session/workspace mechanism | For externally managed allocation, start in the verified isolated tree. Do not assume desktop root settings apply to CLI or all versions. |
+| OpenCode | [worktree.directory](https://opencode.ai/docs/config/#worktrees) identifies the parent for new local worktrees in current upstream; confirm effective configuration/precedence and version | If supported, operator may use ~/Projects/.worktrees/opencode. Keep older/externally allocated trees under their recorded owner. No extra plugin/wrapper merely to set a directory. |
+| Hermes | [Git worktree guide](https://github.com/NousResearch/hermes-agent/blob/main/apps/docs/content/en/user-guide/git-worktrees.md) describes native -w and repository-local worktrees, and running in an existing tree | Prefer a preallocated managed worktree when host-wide placement is required and supported for the task; otherwise preserve the native location exception. Verify disk admission, delegation and cleanup/restore behaviour on the installed version. Native archives may omit ignored files and native sweeps may retire refs; do not enable/trigger automatic prune until compatible and separately authorized. |
+
+These upstream capabilities are not proof that an installed version implements them; report unsupported/unverified features. Use existing managed configuration, read-only lifecycle integration and owner-approved settings; no automatic config edits, new daemon, installation, or activation.
+
+For cooperative allocation using Git, bind a clean baseline and unique branch per task, ensure available disk and existing resource admission, coordinate ref allocation under the canonical common-directory convention, and validate a new, absent target path. Example **after** those checks and task-scoped allocation authorization:
+
+```sh
+git -C "$primary" worktree add -b "$branch" "$target" "$base_sha"
 ```
 
-**Check if you are already in a worktree:**
+Revalidate registration, exact HEAD and branch, common directory, isolated ownership and the untouched primary after creation. Do not use force or steal an existing branch. On failure, read back actual state, report the blocker and stop. Never fall back to mutating the primary or another writer's workspace.
 
-```bash
-GIT_DIR=$(cd "$(git rev-parse --git-dir)" 2>/dev/null && pwd -P)
-GIT_COMMON=$(cd "$(git rev-parse --git-common-dir)" 2>/dev/null && pwd -P)
-```
+## 3. Work and session evidence
 
-**Submodule guard:** `GIT_DIR != GIT_COMMON` also fires inside submodules:
+Use repository-native setup, build/test and follow-up cleanup within authorized scope; avoid automatic package installs, builds or arbitrary hooks from repository files. Preserve exact input/result and original test verdict; keep logs/artifacts until consumed. Task-local mutable outputs stay isolated; share only verified concurrency-safe caches.
 
-```bash
-git rev-parse --show-superproject-working-tree 2>/dev/null
-```
+Prefer the existing native session identity and execution/work-item reference for ownership. If the cooperative .worktree-session sentinel convention is already used, treat it as optional advisory metadata: write/update only in the current verified owned worktree, with a locally ignored, untracked sentinel path (verify with git check-ignore and index inspection; the enclosing directory being excluded is not sufficient). Use a real owner/session identifier, observed PID when available, creation/heartbeat time and status in valid JSON; never write another owner's record, credentials or private objective text. An expired heartbeat, PID without corroboration, missing record or completion marker is only a signal to inspect; not proof of inactivity or permission to delete. No new heartbeat daemon or registry.
 
-### Report findings
+## 4. Closeout and retirement
 
-| Scenario | Action |
-|----------|--------|
-| Already in a linked worktree | Report path and branch. Skip creation. |
-| In a submodule | Treat as normal repo. Proceed to Step 0b. |
-| No existing worktrees on target branch | Proceed to Step 0b for consent, then Step 1. |
-| Existing worktree on same branch | Warn: "Agent `<other-id>` already on `<branch>` at `<path>`." Ask before creating a second. |
-| Multiple agent worktrees found | List all: "N active agent sessions: ..." Proceed with awareness. |
+1. Preserve exact candidate revision and dirty/non-Git state, task linkage, required evidence, and actual ownership status. A session ending or test passing does not establish integration. Reconcile local commits/changes against the current PR, issue and admitted result (including squash/rewrite; look for post-PR changes). Keep or recover unique value before any supersession.
+2. Classify active, recoverable, parked, integrated, superseded, obsolete or indeterminate; record protected state separately. Park on a verified recoverable branch/ref and existing work-item reference where allowed; retiring a checkout does not retire its branch. If unique artifacts must be retained, use the declared .archive with an authorized recovery mapping and verified restoration, not unnecessary whole clones. A Git bundle does not capture working-tree-only data; verify ignored files, submodules, stashes, local-only refs and evidence. Do not copy confidential material to public refs or an unapproved destination.
+3. Read-only inventory and proposals may occur at lifecycle checkpoints. Only with explicit scoped cleanup authority, proven inactivity, exact unchanged ownership/path/HEAD and verified recovery, retire through the native lifecycle owner or non-forced Git removal of an eligible cooperatively managed worktree. Check ignored files independently: non-forced removal can still discard ignored data. Remove only the current task's known transient metadata if authorized and needed. Recheck state immediately before effects; do not raw-move a linked tree or edit Git pointers.
+4. Use non-forced git branch -d only when branch retirement is separately authorized and proven integrated. Preserve open PR, parked, protected/release branches and uncertain history. Never force-remove, force-delete branches, reset hard, sweep directories, evict shared caches/stores or delete remote refs. Keep unresolved or failed cleanup protected. Native cleanup must not be allowed to bypass these requirements.
+5. Verify registration, paths, refs and recovery after each authorized batch; report actual allocated/free-space delta rather than bytes merely relocated. At disk pressure prioritize regenerable task-owned outputs using existing repo cleanup before completed tree retirement. Do not use age or low space as mutation authority.
 
-### Step 0b: Consent
+## Report
 
-If no worktree preference exists in instructions, ask:
-
-> "N other agent worktrees detected. Create an isolated worktree? Protects your current branch."
-
-If consent declined, work in place and skip to Step 2.
-
----
-
-## Step 1: Create Isolated Workspace
-
-### 1a. Native Worktree Tools (preferred)
-
-If the platform has a native worktree tool (`EnterWorktree`, `/worktree`, `--worktree` flag), use it and skip to Step 2. The naming convention still applies — apply the convention to the native tool's output path if possible.
-
-### 1b. Git Worktree Fallback
-
-**Directory selection (priority order):**
-
-1. **Declared preference** in instructions — use without asking.
-2. **Shared directory** `~/.local/src/worktrees/` (this machine's convention for repos under `~/.local/src/`; outside the repo, no ignore check needed):
-   ```bash
-   ls -d ~/.local/src/worktrees 2>/dev/null
-   ```
-3. **Existing project-local directory** (legacy or repos outside `~/.local/src/`):
-   ```bash
-   ls -d .worktrees 2>/dev/null     # Preferred (hidden)
-   ls -d worktrees 2>/dev/null      # Alternative
-   ```
-   `.worktrees` wins if both exist.
-4. **Default:** `~/.local/src/worktrees/` for repos under `~/.local/src/`; otherwise `.worktrees/` at project root.
-
-**Safety verification (project-local directories only):**
-
-Shared directories such as `~/.local/src/worktrees/` live outside the repository and need no ignore check. For project-local directories:
-
-```bash
-git check-ignore -q .worktrees 2>/dev/null || git check-ignore -q worktrees 2>/dev/null
-```
-
-If NOT ignored: add to `.gitignore`, commit, then proceed.
-
-**Create the worktree:**
-
-```bash
-AGENT_ID="${AGENT_ID:-$(hostname)-$$}"  # override via env or instruction
-BRANCH_NAME="${BRANCH_NAME:-$(git branch --show-current)}"
-WORKTREE_PATH="${LOCATION}/${AGENT_ID}-${BRANCH_NAME}"
-
-git worktree add "$WORKTREE_PATH" -b "$BRANCH_NAME"
-cd "$WORKTREE_PATH"
-```
-
-**Write sentinel file:**
-
-```bash
-cat > .worktree-session <<'EOF'
-{"agent_id":"'"$AGENT_ID"'","branch":"'"$BRANCH_NAME"'","status":"active","pid":$$,"created_at":"'"$(date -u +%Y-%m-%dT%H:%M:%SZ)"'","heartbeat":"'"$(date -u +%Y-%m-%dT%H:%M:%SZ)"'"}
-EOF
-```
-
-**Sandbox fallback:** If `git worktree add` fails (permission error), report it, work in place, and still write a `.worktree-session` to the current directory for detection purposes.
-
----
-
-## Step 2: Project Setup
-
-Auto-detect and run appropriate setup:
-
-```bash
-# Node.js
-if [ -f package.json ]; then npm install; fi
-
-# Rust
-if [ -f Cargo.toml ]; then cargo build; fi
-
-# Python
-if [ -f pyproject.toml ]; then pip install -e .; fi
-if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-
-# Go
-if [ -f go.mod ]; then go mod download; fi
-```
-
----
-
-## Step 3: Verify Clean Baseline
-
-```bash
-# Use project-appropriate command
-npm test / cargo test / pytest / go test ./...
-```
-
-**If tests fail:** Report failures, ask whether to proceed or investigate.
-
-**If tests pass:** Report ready.
-
-### Report
-
-```
-Worktree ready at <full-path>
-Active agents in this repo: N
-Tests passing (<N> tests, 0 failures)
-Ready on branch <branch>
-```
-
----
-
-## Step 4: Heartbeat & Staleness Detection
-
-**Update heartbeat** periodically (every ~60s if practical) to mark the session as live:
-
-```bash
-sed -i 's/"heartbeat":"[^"]*"/"heartbeat":"'"$(date -u +%Y-%m-%dT%H:%M:%SZ)"'"/' .worktree-session
-```
-
-**Mark done on completion:**
-
-```bash
-sed -i 's/"status":"active"/"status":"done"/' .worktree-session
-```
-
-**Detect stale sessions** (for other agents, not yourself):
-
-```bash
-for wt in $(git worktree list --porcelain | grep '^worktree' | cut -d' ' -f2-); do
-  sf="$wt/.worktree-session"
-  [ -f "$sf" ] || continue
-  status=$(jq -r '.status' "$sf")
-  heartbeat=$(jq -r '.heartbeat' "$sf")
-  if [ "$status" = "active" ]; then
-    age=$(( $(date +%s) - $(date -d "$heartbeat" +%s) ))
-    if [ $age -gt 300 ]; then  # 5 min threshold
-      echo "Stale session: $(jq -r '.agent_id' "$sf") on $(jq -r '.branch' "$sf") (no heartbeat for ${age}s)"
-    fi
-  fi
-done
-```
-
----
-
-## Step 5: Cleanup
-
-When work is done:
-
-```bash
-# Mark finished
-sed -i 's/"status":"active"/"status":"done"/' .worktree-session
-
-# Remove worktree (from primary repo, not inside the worktree itself)
-git worktree remove "$WORKTREE_PATH"
-```
-
-If the worktree is dirty and removal fails:
-
-```bash
-git worktree remove --force "$WORKTREE_PATH"
-```
-
-**Ignore sentinel file in parent repo** (add once per repo):
-
-```bash
-# Already done if .worktrees/ is gitignored
-```
-
----
-
-## Quick Reference
-
-| Situation | Action |
-|-----------|--------|
-| Already in a linked worktree | Report it, skip creation (Step 0) |
-| Worktree exists on target branch | Warn about other agent, ask before creating second |
-| No existing worktrees | Proceed to create (Step 1) |
-| Sentinel file found in current dir | You're in a tracked session already |
-| Sentinel heartbeat >5min stale | Flag as abandoned (Step 4) |
-| Native worktree tool available | Use it, apply convention afterward (Step 1a) |
-| No native tool | Git worktree fallback (Step 1b) |
-| `~/.local/src/worktrees/` exists | Use it (shared, outside repo — no ignore check) |
-| `.worktrees/` exists | Legacy project-local — use it (verify ignored) |
-| `worktrees/` exists | Legacy project-local — use it (verify ignored) |
-| Directory not ignored | Add to .gitignore, commit, proceed |
-| Permission error on create | Work in place, write sentinel (sandbox fallback) |
-| Tests fail at baseline | Report, ask for consent |
-
----
-
-## Common Mistakes
-
-### Skipping multi-agent detection
-
-- **Problem:** Creating a second worktree on the same branch without knowing another agent is on it.
-- **Fix:** Always run `git worktree list` (Step 0) before creating.
-
-### Stale session noise
-
-- **Problem:** Abandoned agent worktrees clutter `git worktree list`.
-- **Fix:** Sentinel heartbeat detects staleness. Clean up with `git worktree remove`.
-
-### Agent-id collision
-
-- **Problem:** Two sessions from the same agent on the same branch.
-- **Fix:** Append a session suffix: `<agent-id>-<branch>-<session>`.
-
-### Ignoring sentinel files
-
-- **Problem:** `.worktree-session` gets tracked by git (pollutes main repo).
-- **Fix:** For project-local worktrees the parent `.worktrees/` directory must be gitignored — verify with `git check-ignore`. Shared worktrees in `~/.local/src/worktrees/` live outside the repo, so nothing to ignore.
-
-### Platform-native worktrees not visible
-
-- **Problem:** Some platforms create worktrees outside `.worktrees/`.
-- **Fix:** `git worktree list` finds them regardless. Always use `git worktree list --porcelain`, not filesystem globbing.
-
----
-
-## Red Flags
-
-**Never:**
-- Create a worktree without running `git worktree list` first
-- Assume you're the only agent on the repo
-- Use agent-specific paths or configs (defeats multi-agent portability)
-- Skip the sentinel file (loses status and heartbeat tracking)
-- Commit or push the sentinel file (it's transient session state)
-- Rely on filesystem `ls` to discover worktrees — always use `git worktree list`
-
-**Always:**
-- Run Step 0 detection before creating anything
-- Write a `.worktree-session` sentinel on creation
-- Update heartbeat periodically
-- Mark `done` on cleanup
-- Check `git worktree list` to find worktrees, not filesystem paths
-- Verify `.worktrees/` is gitignored for project-local directories
+Return canonical repository/worktree identities; ownership and relevant task/PR; exact revision/baseline and dirty state; overlapping or conflicting work; active/protected/parked/integrated and unresolved dispositions; authorized operations, recovery and actual disk delta; installed capability/coverage gaps and next safe action. Separate observed facts from inference. A native unsupported feature, permission failure, failed cleanup, or uncertain recovery is a blocker for that effect, not reason to bypass isolation.
