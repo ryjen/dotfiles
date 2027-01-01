@@ -47,6 +47,7 @@ _: {
   # configProfile may explicitly reuse another reviewed configctl fragment for a
   # compatibility profile; null selects the current tracked host name.
   # dotfiles.opencode.enable = false;
+  # dotfiles.opencode.defaultServer = null;
   # dotfiles.opencode.server.enable = false;
   # dotfiles.opencode.server.host = "127.0.0.1";
   # dotfiles.opencode.server.port = 4096;

@@ -15,27 +15,32 @@ let
     assert target.parent.is_dir()
     (target.parent / "migration-probe").write_text("called")
   '';
-  config = (home-manager.lib.homeManagerConfiguration {
-    inherit pkgs;
-    modules = [
-      ../modules/home/desktop-commander.nix
-      {
-        home = {
-          username = "dc-activation-fixture";
-          homeDirectory = fixtureHome;
-          stateVersion = "25.05";
-        };
-        dotfiles.desktopCommander = {
-          enable = true;
-          package = fakePackage;
-          migrationScript = "${fakeMigration}";
-        };
-      }
-    ];
-  }).config;
+  inherit
+    (home-manager.lib.homeManagerConfiguration {
+      inherit pkgs;
+      modules = [
+        ../modules/home/desktop-commander.nix
+        {
+          home = {
+            username = "dc-activation-fixture";
+            homeDirectory = fixtureHome;
+            stateVersion = "25.05";
+          };
+          dotfiles.desktopCommander = {
+            enable = true;
+            package = fakePackage;
+            migrationScript = "${fakeMigration}";
+          };
+        }
+      ];
+    })
+    config
+    ;
   service = config.systemd.user.services.desktop-commander.Service;
   pathEnvironment = builtins.filter (entry: pkgs.lib.hasPrefix "PATH=" entry) service.Environment;
-  pathEntries = pkgs.lib.splitString ":" (pkgs.lib.removePrefix "PATH=" (builtins.head pathEnvironment));
+  pathEntries = pkgs.lib.splitString ":" (
+    pkgs.lib.removePrefix "PATH=" (builtins.head pathEnvironment)
+  );
   activate = pkgs.writeShellScript "desktop-commander-activation-fixture" ''
     run() { "$@"; }
     ${config.home.activation.activateDesktopCommander.data}
@@ -45,7 +50,12 @@ assert builtins.length pathEnvironment == 1;
 assert !(builtins.elem "/run/current-system/sw/bin" pathEntries);
 assert builtins.elem "/run:rw,nosuid,nodev,size=16M,mode=0755" service.TemporaryFileSystem;
 pkgs.runCommand "check-desktop-commander-activation"
-  { nativeBuildInputs = [ pkgs.coreutils pkgs.jq ]; }
+  {
+    nativeBuildInputs = [
+      pkgs.coreutils
+      pkgs.jq
+    ];
+  }
   ''
     mkdir -p "${fixtureHome}"
     state="${fixtureHome}/.local/state/dubnium/desktop-commander"

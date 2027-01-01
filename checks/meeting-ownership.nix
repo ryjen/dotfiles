@@ -21,17 +21,21 @@ let
       modules = [
         ../modules/home/meeting.nix
         ({ lib, ... }: {
-          options.dotfiles.profiles.workstation.enable = lib.mkOption {
-            type = lib.types.bool;
-            default = desktop;
-          };
-          options.dotfiles.host.graphical.enable = lib.mkOption {
-            type = lib.types.bool;
-            default = graphical;
-          };
-          options.dotfiles.host.userSystemd.enable = lib.mkOption {
-            type = lib.types.bool;
-            default = userSystemd;
+          options.dotfiles = {
+            profiles.workstation.enable = lib.mkOption {
+              type = lib.types.bool;
+              default = desktop;
+            };
+            host = {
+              graphical.enable = lib.mkOption {
+                type = lib.types.bool;
+                default = graphical;
+              };
+              userSystemd.enable = lib.mkOption {
+                type = lib.types.bool;
+                default = userSystemd;
+              };
+            };
           };
           config = {
             programs.obs-studio.enable = obs;
@@ -98,20 +102,25 @@ let
   ];
   allPresent = builtins.all (present: present);
   nonePresent = builtins.all (present: !present);
-  noPrivacy = cfg:
+  noPrivacy =
+    cfg:
     !hasUx cfg
     && !(builtins.hasAttr "dubnium-meeting-mode" cfg.systemd.user.services)
     && !(builtins.hasAttr "dubnium-cliphist" cfg.systemd.user.services);
   check = condition: message: if condition then "" else builtins.throw message;
   evaluated = builtins.concatStringsSep "" [
-    (check (
-      workstation.programs.obs-studio.enable
-      && hasPkg workstation workstation.programs.obs-studio.finalPackage
-      && lib.hasInfix "bluetooth.autoswitch-to-headset-profile = false"
-        workstation.xdg.configFile."wireplumber/wireplumber.conf.d/51-conferencing.conf".text
-      && !none.programs.obs-studio.enable
-      && !uxOnly.programs.obs-studio.enable
-    ) "Dubnium must install OBS and preserve independent Bluetooth audio without making OBS mandatory for meeting UX")
+    (check
+      (
+        workstation.programs.obs-studio.enable
+        && hasPkg workstation workstation.programs.obs-studio.finalPackage
+        &&
+          lib.hasInfix "bluetooth.autoswitch-to-headset-profile = false"
+            workstation.xdg.configFile."wireplumber/wireplumber.conf.d/51-conferencing.conf".text
+        && !none.programs.obs-studio.enable
+        && !uxOnly.programs.obs-studio.enable
+      )
+      "Dubnium must install OBS and preserve independent Bluetooth audio without making OBS mandatory for meeting UX"
+    )
     (check (
       workstation.dotfiles.meeting.zoom.enable
       && workstation.dotfiles.meeting.teams.enable
@@ -130,30 +139,23 @@ let
       !hasPkg none pkgs.zoom-us && !hasPhone none && !hasUx none
     ) "disabled meeting must install neither optional apps nor meeting UX")
     (check (
-      nonePresent (obsAssets desktopOnly)
-      && allPresent (ewwAssets desktopOnly)
-      && noPrivacy desktopOnly
+      nonePresent (obsAssets desktopOnly) && allPresent (ewwAssets desktopOnly) && noPrivacy desktopOnly
     ) "Desktop without OBS must retain Eww only, with no privacy or clipboard service")
-    (check (
-      allPresent (obsAssets desktopObs)
-      && allPresent (ewwAssets desktopObs)
-      && noPrivacy desktopObs
-    ) "Desktop with OBS must retain presentation tools without enabling meeting privacy or clipboard capture")
-    (check (
-      builtins.all (cfg: nonePresent (obsAssets cfg ++ ewwAssets cfg) && noPrivacy cfg) [
-        none
-        headlessObs
-        noSystemdObs
-      ]
-    ) "Every desktop asset must be absent in unsupported or disabled profiles")
-    (check (
-      builtins.all (cfg: allPresent (obsAssets cfg ++ ewwAssets cfg)) [
-        uxOnly
-        all
-        workstation
-        laptop
-      ]
-    ) "Existing meeting users must retain OBS and Eww assets even when OBS is supplied externally")
+    (check
+      (allPresent (obsAssets desktopObs) && allPresent (ewwAssets desktopObs) && noPrivacy desktopObs)
+      "Desktop with OBS must retain presentation tools without enabling meeting privacy or clipboard capture"
+    )
+    (check (builtins.all (cfg: nonePresent (obsAssets cfg ++ ewwAssets cfg) && noPrivacy cfg) [
+      none
+      headlessObs
+      noSystemdObs
+    ]) "Every desktop asset must be absent in unsupported or disabled profiles")
+    (check (builtins.all (cfg: allPresent (obsAssets cfg ++ ewwAssets cfg)) [
+      uxOnly
+      all
+      workstation
+      laptop
+    ]) "Existing meeting users must retain OBS and Eww assets even when OBS is supplied externally")
     (check (
       hasPkg zoomOnly pkgs.zoom-us && !hasPhone zoomOnly && !hasUx zoomOnly
     ) "Zoom must install when meeting UX is disabled")

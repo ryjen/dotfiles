@@ -539,9 +539,14 @@
                   null;
             in
             assert pin.locked.rev == hermes-agent.rev;
-            raw.override ({ inherit version; } // pkgs.lib.optionalAttrs (pmPackages != null) {
-              inherit pmPackages;
-            });
+            raw.override (
+              {
+                inherit version;
+              }
+              // pkgs.lib.optionalAttrs (pmPackages != null) {
+                inherit pmPackages;
+              }
+            );
         in
         {
           hermes-agent = hermesAgentPackage;
@@ -574,43 +579,45 @@
         "${username}@unreal-verify" = mkHomeConfig ./home/ryjen/unreal-verify-home.nix;
       };
 
-      nixosModules.motd = ./modules/nixos/motd.nix;
-      nixosModules.unreal-storage = ./modules/nixos/unreal-storage.nix;
+      nixosModules = {
+        motd = ./modules/nixos/motd.nix;
+        unreal-storage = ./modules/nixos/unreal-storage.nix;
 
-      nixosModules.dubnium-home-manager =
-        {
-          config,
-          ...
-        }:
-        let
-          dubniumUsername = config.dubnium.user.name or username;
-        in
-        {
-          imports = [
-            home-manager.nixosModules.home-manager
-          ];
+        dubnium-home-manager =
+          {
+            config,
+            ...
+          }:
+          let
+            dubniumUsername = config.dubnium.user.name or username;
+          in
+          {
+            imports = [
+              home-manager.nixosModules.home-manager
+            ];
 
-          home-manager = {
-            useGlobalPkgs = true;
-            useUserPackages = true;
-            extraSpecialArgs = {
-              hermes-agent = homeHermes;
-              inherit
-                self
-                antigravity-nix
-                git-autocommit
-                repora
-                tidyfs
-                ;
-              username = dubniumUsername;
-            };
-            users.${dubniumUsername} = {
-              imports = [
-                ./home/ryjen/dubnium-home.nix
-                sops-nix.homeManagerModules.sops
-              ];
+            home-manager = {
+              useGlobalPkgs = true;
+              useUserPackages = true;
+              extraSpecialArgs = {
+                hermes-agent = homeHermes;
+                inherit
+                  self
+                  antigravity-nix
+                  git-autocommit
+                  repora
+                  tidyfs
+                  ;
+                username = dubniumUsername;
+              };
+              users.${dubniumUsername} = {
+                imports = [
+                  ./home/ryjen/dubnium-home.nix
+                  sops-nix.homeManagerModules.sops
+                ];
+              };
             };
           };
-        };
+      };
     };
 }
