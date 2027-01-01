@@ -28,6 +28,11 @@ let
     fi
 
     export PATH="${wlCopyShim}/bin:$PATH"
+    ${lib.optionalString (cfg.defaultServer != null) ''
+      if [ "$#" -eq 0 ]; then
+        set -- --server ${lib.escapeShellArg cfg.defaultServer}
+      fi
+    ''}
     exec "${npmBin}/opencode" "$@"
   '';
 
@@ -59,6 +64,12 @@ in
   imports = [ ./opencode-server.nix ];
 
   options.dotfiles.opencode = {
+    defaultServer = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = "Server URL for an interactive OpenCode launch without arguments.";
+    };
+
     enable = lib.mkOption {
       type = lib.types.bool;
       default = false;
