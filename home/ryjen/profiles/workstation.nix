@@ -14,14 +14,16 @@
     # not drift into the hand-written opencode.json. The serena binary comes
     # from a manual pinned uv tool install today; making that install
     # declarative is tracked as a separate configctl uv-tools follow-up.
+    #
+    # Use Serena's default desktop-app context (exposes initial_instructions,
+    # which the server tells clients to call). The "agent" context excludes
+    # initial_instructions and causes a tool/contract mismatch.
     opencode.mcp.serena = {
       type = "local";
       command = [
         "${config.home.homeDirectory}/.local/bin/serena"
         "start-mcp-server"
         "--project-from-cwd"
-        "--context"
-        "agent"
         "--open-web-dashboard"
         "False"
       ];

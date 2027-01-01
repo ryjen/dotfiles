@@ -83,8 +83,8 @@ in
               "''${config.home.homeDirectory}/.local/bin/serena"
               "start-mcp-server"
               "--project-from-cwd"
-              "--context"
-              "agent"
+              "--open-web-dashboard"
+              "False"
             ];
           };
         }
