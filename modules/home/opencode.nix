@@ -56,6 +56,8 @@ let
   };
 in
 {
+  imports = [ ./opencode-server.nix ];
+
   options.dotfiles.opencode = {
     enable = lib.mkOption {
       type = lib.types.bool;
