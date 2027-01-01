@@ -10,6 +10,9 @@
     ./workstation.nix
   ];
 
+  home.file.".agents/skills/multi-agent-worktrees/SKILL.md".source =
+    ../../../agents/skills/multi-agent-worktrees/SKILL.md;
+
   home.packages = [
     repora.packages.${pkgs.stdenv.hostPlatform.system}.repora
     self.packages.${pkgs.stdenv.hostPlatform.system}.calathea
