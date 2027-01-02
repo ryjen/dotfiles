@@ -30,6 +30,11 @@ let
     export PATH="${wlCopyShim}/bin:$PATH"
     ${lib.optionalString (cfg.defaultServer != null) ''
       if [ "$#" -eq 0 ]; then
+        ${lib.optionalString (cfg.defaultServerPasswordFile != null) ''
+          OPENCODE_PASSWORD=$(<${lib.escapeShellArg cfg.defaultServerPasswordFile}) || exit 1
+          [ -n "$OPENCODE_PASSWORD" ] || exit 1
+          export OPENCODE_PASSWORD
+        ''}
         set -- --server ${lib.escapeShellArg cfg.defaultServer}
       fi
     ''}
@@ -64,6 +69,12 @@ in
   imports = [ ./opencode-server.nix ];
 
   options.dotfiles.opencode = {
+    defaultServerPasswordFile = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = "Runtime file containing the password for the default OpenCode server.";
+    };
+
     defaultServer = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
       default = null;

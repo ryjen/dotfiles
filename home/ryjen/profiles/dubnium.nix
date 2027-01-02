@@ -10,13 +10,21 @@
     ./workstation.nix
   ];
 
-  home.file.".agents/skills/multi-agent-worktrees/SKILL.md".source =
-    ../../../agents/skills/multi-agent-worktrees/SKILL.md;
+  home = {
+    file.".agents/skills/multi-agent-worktrees/SKILL.md".source =
+      ../../../agents/skills/multi-agent-worktrees/SKILL.md;
 
-  home.packages = [
-    repora.packages.${pkgs.stdenv.hostPlatform.system}.repora
-    self.packages.${pkgs.stdenv.hostPlatform.system}.calathea
-  ];
+    packages = [
+      repora.packages.${pkgs.stdenv.hostPlatform.system}.repora
+      self.packages.${pkgs.stdenv.hostPlatform.system}.calathea
+    ];
+
+    # Prefer Chromium on Dubnium while retaining Firefox as an installed browser.
+    sessionVariables = {
+      BROWSER = "chromium";
+      DEFAULT_BROWSER = "chromium";
+    };
+  };
 
   # Install OBS on demand; leave camera devices and mutable scenes user-owned.
   programs.obs-studio.enable = lib.mkDefault true;
@@ -27,12 +35,6 @@
       bluetooth.autoswitch-to-headset-profile = false
     }
   '';
-
-  # Prefer Chromium on Dubnium while retaining Firefox as an installed browser.
-  home.sessionVariables = {
-    BROWSER = "chromium";
-    DEFAULT_BROWSER = "chromium";
-  };
 
   xdg.mimeApps.defaultApplications = {
     "text/html" = "chromium-browser.desktop";
