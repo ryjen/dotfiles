@@ -9,6 +9,7 @@
     opencode = {
       enable = true;
       defaultServer = "https://opencode.tail4d84c.ts.net";
+      defaultServerPasswordFile = "/run/secrets/opencode-password";
     };
     profiles = {
       browser.enable = lib.mkDefault true;
